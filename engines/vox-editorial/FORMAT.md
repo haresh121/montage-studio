@@ -88,6 +88,9 @@ Pan down a tall board across one line (number at top, photo below) instead of cu
 
 **Items** (all take `id, x, y, rot, at, enter, d` (depth, 1 = normal, <1 moves less), `tape: true`, `sfx: false`, `exit_at`):
 
+Ids may repeat across shots (`ph`, `t`, `cap`...): the engine scopes a repeated id to its shot (`shot/id`) and
+rewrites `focus`, `match`, `from`/`to`/`target` inside that shot to match; `--check` prints a note listing them.
+
 | type | fields | Vox use |
 |---|---|---|
 | `photo` | `src, w, frame` print/polaroid/torn/cut/glow/none, `cut: true` (uses .cut.png), `treat` bw/halftone/sepia/duo/none, `label` (polaroid), `crop`, `highlight` | archival photo, cut-out subject |

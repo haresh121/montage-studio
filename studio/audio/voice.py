@@ -212,8 +212,7 @@ def run(proj, kind="auto", voice=None, profile_name=None, tries=3, only=None):
     P.p("audio", "lines.json").write_text(json.dumps(lines, indent=0, ensure_ascii=False), encoding="utf-8")
     words = word_times(P, lines, lang)
     P.p("audio", "words.json").write_text(json.dumps(words, indent=0, ensure_ascii=False), encoding="utf-8")
-    P.d.setdefault("voice", {}).update(engine=used, voice=shown)
-    P.save()
+    P.update("voice", engine=used, voice=shown, cloned=bool(prof))
     print(f"voice.wav {len(full) / SR:.1f}s, {len(words)} words timed")
 
 

@@ -317,10 +317,42 @@ class Timeline:
 
 
 # ======================================================================= the story
+def scope_ids(shots):
+    """Item ids are looked up globally (sprite cache, focus, match, arrow/circle/cross targets). An id used in more
+    than one shot would make later shots draw the first shot's item, so such ids become "<shot>/<id>", and the
+    references inside each shot (focus, from/to/target, match) are rewritten to match. Returns the renamed ids."""
+    seen = {}
+    for s in shots:
+        for it in s.get("items", []):
+            seen.setdefault(it["id"], set()).add(s["id"])
+    dup = {i for i, ss in seen.items() if len(ss) > 1}
+    if not dup:
+        return []
+    for k, s in enumerate(shots):
+        local = {it["id"] for it in s.get("items", [])}
+        fix = lambda r, sh=s, loc=local: f"{sh['id']}/{r}" if isinstance(r, str) and r in dup and r in loc else r
+        for it in s.get("items", []):
+            for key in ("from", "to", "target"):
+                if key in it:
+                    it[key] = fix(it[key])
+        if "focus" in s:
+            s["focus"] = fix(s["focus"])
+        if s.get("match") and len(s["match"]) == 2:
+            nxt = shots[k + 1] if k + 1 < len(shots) else None
+            nloc = {it["id"] for it in nxt.get("items", [])} if nxt else set()
+            b = s["match"][1]
+            s["match"] = [fix(s["match"][0]), f"{nxt['id']}/{b}" if nxt and b in dup and b in nloc else b]
+        for it in s.get("items", []):
+            if it["id"] in dup:
+                it["id"] = f"{s['id']}/{it['id']}"
+    return sorted(dup)
+
+
 class Story:
     def __init__(self, proj):
         self.proj = Path(proj)
         self.d = json.load(open(self.proj / "story.json"))
+        self.renamed = scope_ids(self.d["shots"])
         self.look = self.d.get("look", "desk")
         self.L = LOOKS[self.look]
         self.accent = hexrgb(self.d.get("accent", "#f2c200"))
@@ -1174,6 +1206,8 @@ def check(st, R):
         if g[0] > 3.2:
             st.warn.append(f"{s['id']}: {g[0]:.1f}s with nothing new from {g[1]:.1f}s - add a beat (constant motion rule)")
         events += evs
+    if st.renamed:
+        print(f"\nnote: ids used in more than one shot were scoped per shot ({', '.join(st.renamed)})")
     print("\nWARNINGS:" if st.warn else "\nno warnings")
     for w in dict.fromkeys(st.warn):
         print("  -", w)

@@ -6,7 +6,7 @@ review       final.mp4: size/fps/duration, black or frozen stretches, loudness a
              check, music changes landing on scene cuts, contact sheet -> renders/review.md
 thumbnail    a frame, dimmed, with a big headline (browser-rendered, so every script shapes correctly)
 """
-import json, re, subprocess, shutil
+import json, re, subprocess, shutil, sys
 from pathlib import Path
 
 from ..project import Project
@@ -158,15 +158,30 @@ def review(proj):
     return bad
 
 
-def thumbnail(proj, text, at=None):
+def thumbnail(proj, text, at=None, bg=None):
+    """Headline over a blurred background. The background is the frame at `at` with every block and caption
+    hidden (so the video's own titles don't ghost through the blur), or the asset named by `bg`."""
     P, hf = HF.build(proj)
-    at = at if at is not None else min(P.end - 0.5, P.d["scenes"][0]["_t1"] - 0.3)
-    snap = hf / "thumbsnap"
-    if snap.exists():
-        shutil.rmtree(snap)
-    HF.hf_cmd("snapshot", "--at", f"{at:.2f}", "-o", str(snap), "--no-end", "--keep", cwd=hf)
-    bg = next(snap.glob("*.png"))
-    shutil.copy2(bg, hf / "thumb_bg.png")
+    if bg:
+        src = P.p("assets", bg)
+        if not src.exists():
+            hit = sorted(p for p in P.p("assets").glob(bg + ".*") if not p.name.endswith(".cut.png"))
+            if not hit:
+                sys.exit(f"thumb: no asset '{bg}' in {P.p('assets')}")
+            src = hit[0]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf",
+                        f"scale={P.w}:{P.h}:force_original_aspect_ratio=increase,crop={P.w}:{P.h}", "-frames:v", "1",
+                        str(hf / "thumb_bg.png")], check=True)
+    else:
+        at = at if at is not None else min(P.end - 0.5, P.d["scenes"][0]["_t1"] - 0.3)
+        page = (hf / "index.html").read_text(encoding="utf-8")
+        hide = "<style>.blk,.cap{visibility:hidden!important}</style>"
+        (hf / "thumb_src.html").write_text(page.replace("</head>", hide + "</head>", 1), encoding="utf-8")
+        snap = hf / "thumbsnap"
+        if snap.exists():
+            shutil.rmtree(snap)
+        HF.hf_cmd("snapshot", "thumb_src.html", "--at", f"{at:.2f}", "-o", str(snap), "--no-end", "--keep", cwd=hf)
+        shutil.copy2(next(snap.glob("*.png")), hf / "thumb_bg.png")
     st = HF.style(P.d.get("style", "editorial-dark"))
     U = min(P.w, P.h) / 1080
     page = (hf / "index.html").read_text(encoding="utf-8")
