@@ -329,6 +329,5 @@ def run(proj, source=None, seed=0):
     out *= 0.89 / peak
     sf.write(P.p("audio", "music.wav"), out, SR)
     P.p("audio", "music_cues.json").write_text(json.dumps(dict(source=used, cues=cues, library=credits), indent=1), encoding="utf-8")
-    P.d.setdefault("music", {})["used"] = used
-    P.save()
+    P.update("music", used=used)
     print(f"music.wav {total:.1f}s, {len(cues)} sections: " + ", ".join(f"{c['t']:.1f}s {c['into']}" for c in cues))

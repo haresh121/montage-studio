@@ -246,19 +246,50 @@ def cmd_cut(args):
     print(f"{dst}  {out.size}  fill={a:.2f}  (fill < 0.15 usually means a bad cut - check the PNG)")
 
 
+def audio_credits(p):
+    """Music and voice lines from what `studio music` / `studio voice` recorded in project.json."""
+    proj = load(p, "project.json", {})
+    used = str((proj.get("music") or {}).get("used", ""))
+    if used.startswith("stable-audio"):
+        music = ["- Music: AI-generated for this video with Stable Audio 3 small (Stability AI Community Licence)."]
+    elif used.startswith("minimax"):
+        music = ["- Music: AI-generated music, MiniMax-Music3 (MiniMax-Music3 Community Licence). "
+                 "Show \"MiniMax-Music3\" and disclose \"AI-generated music\"."]
+    elif used == "library":
+        lib = [c for c in load(p, "credits.json", {}).values() if c.get("kind") == "music"]
+        music = [f"- Music: {c.get('title', 'track')} by {c.get('author', 'unknown')}. {c.get('license', '')}. {c.get('source', '')}"
+                 for c in lib] or ["- Music: library tracks (see audio/music_cues.json)."]
+    elif used in ("", "none"):
+        music = [] if used == "none" else ["- Music: not recorded (run studio music)."]
+    else:
+        music = [f"- Music: {used}."]
+    v = proj.get("voice") or {}
+    eng, name = str(v.get("engine", "")), v.get("voice", "")
+    if not eng:
+        voice = ["- Voice: not recorded (run studio voice)."]
+    elif eng.startswith("kokoro"):
+        voice = [f"- Voice: AI narration, Kokoro TTS ({name})."]
+    elif v.get("cloned"):
+        voice = [f"- Voice: AI narration in a cloned voice (profile \"{name}\"), Maya 2 ({eng})."]
+    else:
+        voice = [f"- Voice: AI narration, Maya 2 built-in voice {name} ({eng}), no cloning."]
+    return music + voice
+
+
 def cmd_credits(args):
     p = P(args)
     cr = load(p, "credits.json", {})
     facts = load(p, "factsheet.json", {})
     L = ["# Credits & sources", "", "## Images", ""]
     for k, c in cr.items():
+        if c.get("kind") == "music":
+            continue  # listed under Audio
         au = re.sub(r"^(.+?)\1$", r"\1", (c.get("author") or "").strip()) or "unknown author"
         press = " (press photo: rights stay with the owner)" if re.search(r"press|editorial", c.get("license", ""), re.I) else ""
         L.append(f"- **{c.get('title') or k}** — {au}. {c.get('license')}{press}. {c.get('source')}")
     if facts.get("sources"):
         L += ["", "## Research sources", ""] + [f"- {s.get('title','')} — {s.get('url','')}" for s in facts["sources"]]
-    L += ["", "## Audio", "", "- Sound effects: @fastmotion/sfx (CC0).", "- Music: generated with MusicGen (small) for this video.",
-          "- Voice: the creator's own voice (cloned with LuxTTS) or Kokoro TTS.", ""]
+    L += ["", "## Audio", "", "- Sound effects: @fastmotion/sfx (CC0)."] + audio_credits(p) + [""]
     (p / "CREDITS.md").write_text("\n".join(L))
     print(p / "CREDITS.md")
 

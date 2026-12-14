@@ -53,6 +53,15 @@ class Project:
                 s.pop(k)
         self.file.write_text(json.dumps(clean, indent=1, ensure_ascii=False), encoding="utf-8")
 
+    def update(self, key, **fields):
+        """Merge fields into one top-level dict of project.json, re-reading the file first so edits made while a
+        long command ran (music, voice) are kept. Only `key` changes on disk."""
+        fresh = json.loads(self.file.read_text(encoding="utf-8"))
+        merged = {**(fresh.get(key) or {}), **fields}
+        fresh[key] = merged
+        self.d[key] = {**(self.d.get(key) or {}), **fields}
+        self.file.write_text(json.dumps(fresh, indent=1, ensure_ascii=False), encoding="utf-8")
+
     @property
     def script(self):
         return self.d.get("script", [])

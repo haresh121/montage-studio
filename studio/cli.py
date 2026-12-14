@@ -14,7 +14,7 @@
   studio frames PROJ                    style frames: one still per scene -> PROJ/styleframes.jpg
   studio render PROJ [--quality draft|looks|delivery]
   studio review PROJ                    checks on the final video -> PROJ/renders/review.md
-  studio thumb PROJ "TEXT" [--at 3.2]
+  studio thumb PROJ "TEXT" [--at 3.2 | --bg ASSET]
   studio localize PROJ --lang hi        copy the project for another language (script to translate)
   studio check PROJ                     timeline lint: words heard, dead air, safe area
   studio cut SRC --transcript | --name PROJ [--clip a,b]   footage -> talking-head / clip-factory project
@@ -52,7 +52,7 @@ def _run(argv):
     s = sp.add_parser("frames"); s.add_argument("proj")
     s = sp.add_parser("render"); s.add_argument("proj"); s.add_argument("--quality", default="looks"); s.add_argument("--start", type=float); s.add_argument("--end", type=float)
     s = sp.add_parser("review"); s.add_argument("proj")
-    s = sp.add_parser("thumb"); s.add_argument("proj"); s.add_argument("text"); s.add_argument("--at", type=float)
+    s = sp.add_parser("thumb"); s.add_argument("proj"); s.add_argument("text"); s.add_argument("--at", type=float); s.add_argument("--bg")
     s = sp.add_parser("localize"); s.add_argument("proj"); s.add_argument("--lang", required=True)
     s = sp.add_parser("check"); s.add_argument("proj")
     s = sp.add_parser("cut"); s.add_argument("src"); s.add_argument("--transcript", action="store_true"); s.add_argument("--name")
@@ -103,7 +103,7 @@ def _run(argv):
     if a.cmd == "review":
         from .review.checks import review; return review(a.proj)
     if a.cmd == "thumb":
-        from .review.checks import thumbnail; return thumbnail(a.proj, a.text, a.at)
+        from .review.checks import thumbnail; return thumbnail(a.proj, a.text, a.at, a.bg)
     if a.cmd == "localize":
         from .project import Project
         P = Project(a.proj)
