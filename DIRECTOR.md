@@ -44,6 +44,7 @@ detection, background removal).
 - **Seamless transitions**: `out` = slide | slide-up | whip | zoom | push | flash | fade | cut; vary them, flash only on shocks.
 - **Layered backgrounds** (`bg.layers`: 2-3 topic images tinted grey + dust) instead of flat colour for editorial looks.
 - **Captions** never over the subject: scene `caption` = top | middle | bottom | off; style per playbook or `captions.style`.
+- **Frame 0 is the thumbnail on social players**: the first scene's title or key image is on screen at `"at": "+0"`.
 - **Safe areas** (Shorts): text inside x 0.08-0.92, y 0.15-0.62; captions at 0.70.
 - **Honesty**: facts from the fact sheet; label code-drawn/AI illustrations; credit everything; no real logos,
   brands or copyrighted characters in generated art.
