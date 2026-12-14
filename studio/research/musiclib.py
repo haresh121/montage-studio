@@ -9,9 +9,15 @@ OK = {"cc0", "by", "by-sa", "pdm"}  # commercial-safe; NC/ND left out
 def search_music(q, min_secs=30, n=20):
     url = (f"https://api.openverse.org/v1/audio/?q={urllib.parse.quote(q)}&category=music&license_type=commercial"
            f"&page_size={n}&length=medium,long")
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        d = json.loads(r.read().decode())
+    import time, urllib.error
+    for k in range(4):  # Openverse rate-limits anonymous use: wait and retry politely
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=40) as r:
+                d = json.loads(r.read().decode()); break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == 3:
+                raise
+            time.sleep(min(60, int(e.headers.get("Retry-After") or 0) or 8 * 2 ** k))
     out = []
     for x in d.get("results", []):
         secs = (x.get("duration") or 0) / 1000

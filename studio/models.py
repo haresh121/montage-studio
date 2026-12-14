@@ -69,6 +69,10 @@ def setup(voice=True, music=True, minimax=False):
         else:
             print("MiniMax Music 3 is set up only on Apple Silicon Macs with 32 GB+ memory")
     sfxkit()
+    yn = M / "face_detection_yunet_2023mar.onnx"
+    if not yn.exists():
+        import urllib.request
+        urllib.request.urlretrieve("https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx", yn)
     print("models ready in", M)
 
 

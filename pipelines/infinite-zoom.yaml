@@ -1,0 +1,8 @@
+summary: One unbroken zoom through nested scenes. engines/infinite-zoom/FORMAT.md
+kind: engine
+engine: engines/infinite-zoom
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

@@ -17,6 +17,7 @@
   studio thumb PROJ "TEXT" [--at 3.2]
   studio localize PROJ --lang hi        copy the project for another language (script to translate)
   studio check PROJ                     timeline lint: words heard, dead air, safe area
+  studio cut SRC --transcript | --name PROJ [--clip a,b]   footage -> talking-head / clip-factory project
 """
 import argparse, json, shutil, sys
 from pathlib import Path
@@ -54,6 +55,8 @@ def _run(argv):
     s = sp.add_parser("thumb"); s.add_argument("proj"); s.add_argument("text"); s.add_argument("--at", type=float)
     s = sp.add_parser("localize"); s.add_argument("proj"); s.add_argument("--lang", required=True)
     s = sp.add_parser("check"); s.add_argument("proj")
+    s = sp.add_parser("cut"); s.add_argument("src"); s.add_argument("--transcript", action="store_true"); s.add_argument("--name")
+    s.add_argument("--clip"); s.add_argument("--profile", default="shorts"); s.add_argument("--lang", default="en"); s.add_argument("--keep-pauses", action="store_true")
     a = ap.parse_args(argv)
 
     if a.cmd == "doctor":
@@ -121,6 +124,11 @@ def _run(argv):
         print(f"{dst}: translate 'script' line by line (keep the same number of lines, keep *emphasis*), and any on-screen "
               f"text in blocks; then run voice -> music -> mix -> render. Scene 'at' words must be the translated words.")
         return
+    if a.cmd == "cut":
+        from . import cut
+        if a.transcript:
+            return cut.transcript(a.src, a.lang)
+        return cut.make(a.src, a.name or Path(a.src).stem + "_cut", a.clip, a.profile, a.lang, a.keep_pauses)
     if a.cmd == "check":
         from .review.checks import lint; return lint(a.proj)
 

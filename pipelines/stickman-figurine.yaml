@@ -1,0 +1,8 @@
+summary: 3D stick-figure figurine stories (4 looks). engines/stickman-figurine/FORMAT.md
+kind: engine
+engine: engines/stickman-figurine
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

@@ -124,10 +124,16 @@ def transcribe_words(wav_path, lang="en"):
     return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
 
 
+NUMW = set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+           "eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion point and".split())
+
+
 def match_ratio(text, heard):
+    """Word match between script and what Whisper heard; numbers are ignored (Whisper writes '2023', the script says it)."""
     import difflib
-    a = [norm(w) for w in text.split() if norm(w)]
-    b = [norm(w[0]) for w in heard if norm(w[0])]
+    keep = lambda w: w and not w.isdigit() and w not in NUMW
+    a = [norm(w) for w in text.split() if keep(norm(w))]
+    b = [norm(w[0]) for w in heard if keep(norm(w[0]))]
     return difflib.SequenceMatcher(None, a, b).ratio() if a else 1.0
 
 
@@ -163,9 +169,13 @@ def run(proj, kind="auto", voice=None, profile_name=None, tries=3, only=None):
     P = Project(proj)
     lang = P.lang
     prof = load_profile(profile_name) if profile_name else None
-    voice = voice or P.d.get("voice", {}).get("voice") or MAYA_DEFAULT.get(lang, "Siddhant")
+    stored = P.d.get("voice", {})
+    if not str(stored.get("engine", "")).startswith("maya"):  # a Kokoro voice name means nothing to Maya
+        stored = {}
+    voice = voice or stored.get("voice") or MAYA_DEFAULT.get(lang, "Siddhant")
     eng, used = engine(kind, voice, prof, lang)
-    print(f"voice engine: {used}  language: {LANGS.get(lang, lang)}  voice: {prof['name'] if prof else voice}")
+    shown = prof["name"] if prof else (getattr(eng, "v", voice) if used == "kokoro" else voice)
+    print(f"voice engine: {used}  language: {LANGS.get(lang, lang)}  voice: {shown}")
     out = P.p("audio", "lines"); out.mkdir(parents=True, exist_ok=True)
     takes = []
     for i, line in enumerate(P.script):
@@ -202,7 +212,7 @@ def run(proj, kind="auto", voice=None, profile_name=None, tries=3, only=None):
     P.p("audio", "lines.json").write_text(json.dumps(lines, indent=0, ensure_ascii=False), encoding="utf-8")
     words = word_times(P, lines, lang)
     P.p("audio", "words.json").write_text(json.dumps(words, indent=0, ensure_ascii=False), encoding="utf-8")
-    P.d.setdefault("voice", {}).update(engine=used, voice=prof["name"] if prof else voice)
+    P.d.setdefault("voice", {}).update(engine=used, voice=shown)
     P.save()
     print(f"voice.wav {len(full) / SR:.1f}s, {len(words)} words timed")
 

@@ -1,0 +1,39 @@
+summary: 'Stories acted by code-built characters: stick-figure figurines and chibi figurines (Blender or three.js)'
+best_for:
+- skits
+- what-if
+- relatable moments
+- toys come alive
+- lessons
+styles:
+- kids-bright
+- bold-pop
+- editorial-dark
+renderers:
+- engine:stickman-figurine
+- engine:animated-figurine
+- blender
+- threejs
+blocks:
+- title
+- kinetic
+craft:
+- 'Whole-video formats: follow engines/stickman-figurine/FORMAT.md or engines/animated-figurine/FORMAT.md.'
+- 'Use studio voice/music/mix for audio (same audio/ files they expect); character lines as ''NAME: text'' rows.'
+stages:
+- research
+- proposal
+- script
+- scene_plan
+- assets
+- voice
+- music
+- style_frames
+- render
+- review
+gates:
+- proposal
+- script
+- scene_plan (with music_plan.json)
+- style_frames
+- final

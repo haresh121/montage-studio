@@ -16,7 +16,17 @@ from ..compose import hyperframes as HF
 def _events(P, s):
     ev = [s["_t0"]]
     for b in s.get("blocks", []):
-        ev.append(P.when(b.get("at"), s["_t0"], s["_t1"], b.get("id", b["type"])))
+        t = P.when(b.get("at"), s["_t0"], s["_t1"], b.get("id", b["type"]))
+        ev.append(t)
+        if b["type"] == "kinetic":  # every spoken word is a new beat
+            li = b.get("line", s.get("line", 0))
+            ev += [w["s"] for w in P.words if w["line"] == li and s["_t0"] <= w["s"] < s["_t1"]]
+        if b["type"] in ("chart", "map", "timeline", "number"):  # drawing / counting is motion while it lasts
+            d = b.get("draw", b.get("dur", b.get("count", 1.0))) or 1.0
+            ev += [t + d * k / 3 for k in range(1, 4)]
+        if b["type"] == "map" and b.get("route"):
+            r0 = P.when(b["route"].get("at"), s["_t0"], s["_t1"], "route"); rd = b["route"].get("dur", 2)
+            ev += [r0 + k for k in range(int(rd) + 1)]
         for k in ("items", "events", "pins", "highlight"):
             for x in b.get(k, []) or []:
                 if isinstance(x, dict) and x.get("at"):
@@ -51,7 +61,7 @@ def lint(proj):
                 P.warn.append(f"scene {s['id']}: {', '.join(low)} sit low (y > 0.6) where captions go - move up or set caption top/off")
         for b in s.get("blocks", []):
             for k in ("src",):
-                if b.get(k) and not P.p("assets", b[k]).exists():
+                if b.get(k) and not P.p("assets", b[k]).exists() and not list(P.p("assets").glob(b[k] + ".*")):
                     P.warn.append(f"scene {s['id']}: asset '{b[k]}' missing")
     print("WARNINGS:" if P.warn else "no warnings")
     for w in dict.fromkeys(P.warn):

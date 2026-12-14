@@ -1,0 +1,9 @@
+summary: 15 code-built styles (pixel, collage, low poly, PS1, ink, kinetic type, block
+  characters...). engines/boris-3d/skills/boris-3d/FORMAT.md
+kind: engine
+engine: engines/boris-3d
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

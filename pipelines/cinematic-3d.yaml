@@ -1,0 +1,41 @@
+summary: '3D cinematic or product shots built in code: Blender (default) or three.js, with titles and captions on top'
+best_for:
+- products
+- objects
+- space
+- architecture
+- dramatic reveals
+styles:
+- editorial-dark
+- bold-pop
+- minimal-white
+renderers:
+- blender
+- threejs
+- html
+blocks:
+- title
+- lowerthird
+- number
+- kinetic
+craft:
+- 'Scene scripts: Blender build(ctx)->update(t) using engines/blender/minikit.py; give a three.js ''fallback'' script too.'
+- Blender always runs headless as its own process, never inside an open Blender file.
+- Slow camera moves (orbit, dolly) + one hero reveal per scene.
+stages:
+- research
+- proposal
+- script
+- scene_plan
+- assets
+- voice
+- music
+- style_frames
+- render
+- review
+gates:
+- proposal
+- script
+- scene_plan (with music_plan.json)
+- style_frames
+- final

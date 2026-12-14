@@ -159,7 +159,12 @@ def generator(source):
 def library_track(P, sec, used):
     from ..research.musiclib import search_music, download
     q = MOODS.get(sec["mood"], (0, sec["mood"], 0))[1]
-    for c in search_music(q, min_secs=max(30, sec["t1"] - sec["t0"])):
+    cands = []
+    for query in (q, sec["mood"], "instrumental background"):  # broaden until something fits
+        cands = [c for c in search_music(query, min_secs=max(30, sec["t1"] - sec["t0"])) if c["id"] not in used]
+        if cands:
+            break
+    for c in cands:
         if c["id"] in used:
             continue
         try:
@@ -263,7 +268,12 @@ def run(proj, source=None, seed=0):
         x0, x1 = tk["parts"][0], tk["parts"][-1]
         dur = x1["t1"] - x0["t0"] + bar * 1.5
         if gen is None:
-            path = library_track(P, x0, picked)
+            try:
+                path = library_track(P, x0, picked)
+            except Exception as e:
+                print(f"  library music unavailable ({e}); generating this section with Stable Audio 3 instead")
+                gen, used = generator("stable-audio")
+        if gen is None:
             a, sr = sf.read(path, always_2d=True)
             a = fit_tempo(to48(a, sr), plan["bpm"])
             credits.append(path.name)

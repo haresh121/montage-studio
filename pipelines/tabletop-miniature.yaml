@@ -1,0 +1,8 @@
+summary: Tilt-shift toy diorama with tiny workers (Blender / three.js). engines/tabletop-miniature/FORMAT.md
+kind: engine
+engine: engines/tabletop-miniature
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

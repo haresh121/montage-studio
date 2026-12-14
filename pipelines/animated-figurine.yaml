@@ -1,0 +1,8 @@
+summary: Chibi collectible figurines that come alive (4 looks). engines/animated-figurine/FORMAT.md
+kind: engine
+engine: engines/animated-figurine
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

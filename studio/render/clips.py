@@ -67,16 +67,22 @@ def face_track(path, t0, dur, W, H):
     """x-centre of the main face over time (OpenCV Haar, smoothed) -> list of (t, cx_fraction)."""
     import cv2, numpy as np
     cap = cv2.VideoCapture(str(path)); fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    yunet = hw.HOME / "models" / "face_detection_yunet_2023mar.onnx"
+    if not yunet.exists():  # tiny face detector (OpenCV Zoo); only used to steer the crop
+        import urllib.request
+        yunet.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve("https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx", yunet)
+    det = cv2.FaceDetectorYN.create(str(yunet), "", (640, 360), 0.7)
     pts, t = [], t0
     while t < t0 + dur:
         cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, im = cap.read()
         if not ok:
             break
-        g = cv2.cvtColor(cv2.resize(im, (640, int(640 * im.shape[0] / im.shape[1]))), cv2.COLOR_BGR2GRAY)
-        f = det.detectMultiScale(g, 1.1, 5, minSize=(40, 40))
-        if len(f):
-            x, y, w, h = max(f, key=lambda r: r[2] * r[3]); pts.append((t - t0, (x + w / 2) / g.shape[1]))
+        g = cv2.resize(im, (640, int(640 * im.shape[0] / im.shape[1])))
+        det.setInputSize((g.shape[1], g.shape[0]))
+        _, f = det.detect(g)
+        if f is not None and len(f):
+            x, y, w, h = max(f[:, :4], key=lambda r: r[2] * r[3]); pts.append((t - t0, (x + w / 2) / g.shape[1]))
         t += 0.5
     if not pts:
         return [(0, 0.5)]
@@ -87,18 +93,19 @@ def face_track(path, t0, dur, W, H):
 def footage(P, s, out):
     a, d = _span(s)
     src = P.p("assets", s["src"])
-    t0 = float(s.get("from", 0)) - (s["_t0"] - a)
+    t0 = (s["_t0"] if s.get("sync") else float(s.get("from", 0))) - (s["_t0"] - a)  # sync: footage time = project time
     sp = float(s.get("speed", 1.0))
     crop = s.get("crop", "center")
     pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                     "-of", "json", str(src)], capture_output=True, text=True).stdout)["streams"][0]
     iw, ih = pr["width"], pr["height"]
     tw = min(iw, int(ih * P.w / P.h)); th = min(ih, int(iw * P.h / P.w))
+    z = float(s.get("zoom", 1.0)); tw, th = int(tw / z) // 2 * 2, int(th / z) // 2 * 2  # punch-in
     if crop == "face" and P.h > P.w:
         trk = face_track(src, max(0, t0), d * sp, iw, ih)
         # piecewise x expression: hold each tracked centre for its 0.5 s window
         expr = "+".join(f"between(t,{tt:.2f},{tt + 0.5:.2f})*{max(0, min(iw - tw, cx * iw - tw / 2)):.0f}" for tt, cx in trk)
-        vf = f"crop={tw}:{th}:'{expr}':0"
+        vf = f"crop={tw}:{th}:'{expr}':{max(0, int((ih - th) * 0.35))}"  # keep the face in the upper part on punch-ins
     elif "," in str(crop):
         x, y, w, h = [float(v) for v in crop.split(",")]
         vf = f"crop={int(w * iw)}:{int(h * ih)}:{int(x * iw)}:{int(y * ih)}"
@@ -116,7 +123,8 @@ def screen(P, s, out):
     vw, vh = (1280, 720) if P.w >= P.h else (430, 932)  # desktop for landscape, phone viewport for Shorts
     tmp = P.p("clips", f"{s['id']}_rec"); shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        px = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+        b = p.chromium.launch(proxy={"server": px} if px else None)
         ctx = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2, record_video_dir=str(tmp),
                             record_video_size={"width": vw * 2, "height": vh * 2}, is_mobile=P.h > P.w)
         pg = ctx.new_page(); pg.goto(s["url"], wait_until="networkidle")

@@ -14,7 +14,8 @@ def key(name):
     v = os.environ.get(name)
     if v:
         return v
-    for f in (hw.HOME / ".env", hw.Path.cwd() / ".env") if hasattr(hw, "Path") else (hw.HOME / ".env",):
+    from pathlib import Path
+    for f in (hw.HOME / ".env", Path.cwd() / ".env"):
         if f.exists():
             for line in f.read_text().splitlines():
                 if line.startswith(name + "="):

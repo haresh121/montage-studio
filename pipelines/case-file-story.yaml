@@ -1,0 +1,8 @@
+summary: True-crime collage explainer drawn in code. engines/case-file-story/FORMAT.md
+kind: engine
+engine: engines/case-file-story
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

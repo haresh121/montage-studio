@@ -41,6 +41,10 @@ class Ctx:
         return st + f"z-index:{b.get('z', 5)};" + b.get("style", "")
 
     def asset(self, name):
+        if "." not in name.split("/")[-1]:  # bare name -> the file research/get saved (wreck -> wreck.jpg)
+            hit = sorted(self.P.p("assets").glob(name + ".*"))
+            hit = [h for h in hit if not h.name.endswith(".cut.png")] or hit
+            name = hit[0].name if hit else name
         self.assets.add(name)
         return f"assets/{name}"
 
@@ -137,7 +141,7 @@ def number(c, b):
 def chart(c, b):
     """kind: bar | hbar | line | pie. data: [[label, value], ...]. Bars grow on 'at', in order."""
     i = c.uid(b)
-    kind, data = b.get("kind", "bar"), b["data"]
+    kind, data = b.get("kind", "bar"), b.get("data") or [["", 1]]
     W, Hh = 1000, 700
     t = c.anim(f"#{i}", b, "fade", 0.3)
     vmax = max(v for _, v in data) or 1
@@ -172,6 +176,22 @@ def chart(c, b):
         svg.append(f'<circle class="dot" cx="{x:.1f}" cy="{y:.1f}" r="16" fill="{acc}"/><text x="{x - 20:.1f}" y="{y - 30:.1f}" class="val" text-anchor="end">{esc(b.get("fmt", "{}").format(data[-1][1]))}</text>')
         c.js.append(f'S.draw(tl,"#{i} path.ln",{t + 0.1:.3f},{b.get("draw", 1.4)});')
         c.js.append(f'tl.fromTo("#{i} .dot,#{i} .val",{{opacity:0,scale:0}},{{opacity:1,scale:1,duration:0.3,transformOrigin:"50% 50%"}},{t + b.get("draw", 1.4):.3f});')
+    elif kind == "lines":  # several series: {"series": {"India": [[x, y], ...], "China": [...]}}; labels sit at line ends
+        ser = b["series"]; allp = [p for v in ser.values() for p in v]
+        x0, x1 = min(p[0] for p in allp), max(p[0] for p in allp)
+        y0 = b.get("ymin", min(p[1] for p in allp)); y1 = max(p[1] for p in allp)
+        X = lambda x: 70 + (W - 260) * (x - x0) / max(1e-9, x1 - x0)
+        Y = lambda y: Hh - 80 - (Hh - 150) * (y - y0) / max(1e-9, y1 - y0)
+        cols = b.get("colors") or ["var(--accent)", "var(--accent2)", "var(--ink)"]
+        for k, (name, pts) in enumerate(ser.items()):
+            d = "M" + "L".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in pts)
+            svg.append(f'<path class="ln ln{k}" d="{d}" fill="none" stroke="{cols[k % len(cols)]}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>')
+            lx, ly = pts[-1]
+            svg.append(f'<text class="val lab{k}" x="{X(lx) + 16:.1f}" y="{Y(ly) + (12 if k else -4):.1f}" fill="{cols[k % len(cols)]}" style="fill:{cols[k % len(cols)]}">{esc(name)}</text>')
+            c.js.append(f'S.draw(tl,"#{i} path.ln{k}",{t + 0.1:.3f},{b.get("draw", 1.6)});')
+            c.js.append(f'tl.fromTo("#{i} .lab{k}",{{opacity:0}},{{opacity:1,duration:0.3}},{t + b.get("draw", 1.6):.3f});')
+        for xv in b.get("xticks", [x0, x1]):
+            svg.append(f'<text x="{X(xv):.1f}" y="{Hh - 22}" class="axl" text-anchor="middle">{esc(xv)}</text>')
     elif kind == "pie":
         tot = sum(v for _, v in data); a0 = -90; R = 260; cx, cy = W / 2, Hh / 2
         for k, (lab, v) in enumerate(data):

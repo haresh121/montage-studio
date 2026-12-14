@@ -1,0 +1,8 @@
+summary: Vox-style paper/dark/board/engraving collage engine (cairo). engines/vox-editorial/FORMAT.md
+kind: engine
+engine: engines/vox-editorial
+audio: Use studio voice / music / mix (writes the audio/ files the engine reads).
+gates:
+- script
+- style_frames
+- final

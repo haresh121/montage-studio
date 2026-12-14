@@ -168,7 +168,7 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .blk{{position:absolute;}}
 .f-display{{font-family:var(--font-display),var(--font-indic);font-weight:800}} .f-body{{font-family:var(--font-body),var(--font-indic)}}
 .f-serif{{font-family:var(--font-serif),var(--font-indic)}} .f-mono{{font-family:var(--font-mono),var(--font-indic)}} .f-hand{{font-family:var(--font-hand),var(--font-indic)}}
-.title{{text-align:center;line-height:1.02;letter-spacing:-.01em}} .text{{text-align:center;line-height:1.25}}
+.title{{text-align:center;line-height:1.02;letter-spacing:-.01em;text-shadow:0 4px 22px rgba(0,0,0,.35)}} .text{{text-align:center;line-height:1.25}} .boxed{{background:var(--accent);color:#111;padding:.15em .4em;text-shadow:none;border-radius:.12em}}
 .em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}}
 .image .imwrap{{width:100%;aspect-ratio:auto;overflow:hidden;position:relative}} .image img,.image video{{display:block;width:100%;height:100%}}
 .image .imwrap:not([style]) img{{height:auto}}
@@ -179,7 +179,7 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .frame-round .imwrap{{border-radius:{28 * U:.0f}px;box-shadow:0 {20 * U:.0f}px {50 * U:.0f}px rgba(0,0,0,.4)}}
 .treat-bw img{{filter:grayscale(1) contrast(1.15)}} .treat-sepia img{{filter:sepia(.75) contrast(1.05)}} .treat-dark img{{filter:brightness(.6)}}
 .number{{text-align:center}} .number .num{{line-height:1;font-variant-numeric:tabular-nums}} .number .lab{{font-family:var(--font-body),var(--font-indic);font-weight:600;opacity:.9;margin-top:.2em}}
-.chart svg{{width:100%;height:auto;overflow:visible}} .chart .axl{{font:700 44px var(--font-body);fill:var(--ink);opacity:.85}} .chart .val{{font:800 52px var(--font-display);fill:var(--ink)}}
+.chart svg{{width:100%;height:auto;max-height:{int(P.h * 0.62)}px;overflow:visible;display:block;margin:0 auto}} .chart .axl{{font:700 44px var(--font-body);fill:var(--ink);opacity:.85}} .chart .val{{font:800 52px var(--font-display);fill:var(--ink)}}
 .chart .ctitle{{font:800 {54 * U:.0f}px var(--font-display);text-align:center;margin-bottom:.4em}}
 .map svg{{width:100%;height:100%}} .map{{height:100%}} .map .land{{fill:var(--land);stroke:var(--sea);stroke-width:.6}}
 .map .route{{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 0}}
