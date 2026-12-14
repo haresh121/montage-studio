@@ -66,7 +66,7 @@ def _run(argv):
     if a.cmd == "new":
         from .project import new
         d = new(a.proj, a.pipeline, a.profile, a.lang, a.title)
-        print(f"new {a.pipeline} project at {d} - read pipelines/{a.pipeline}.yaml and directors/{a.pipeline}.md")
+        print(f"new {a.pipeline} project at {d} - read pipelines/{a.pipeline}.yaml and DIRECTOR.md")
         return
     if a.cmd == "pipelines":
         import yaml
