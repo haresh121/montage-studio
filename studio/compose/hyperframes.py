@@ -172,7 +172,7 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .f-display{{font-family:var(--font-display),var(--font-indic);font-weight:800}} .f-body{{font-family:var(--font-body),var(--font-indic)}}
 .f-serif{{font-family:var(--font-serif),var(--font-indic)}} .f-mono{{font-family:var(--font-mono),var(--font-indic)}} .f-hand{{font-family:var(--font-hand),var(--font-indic)}}
 .title{{text-align:center;line-height:1.02;letter-spacing:-.01em;text-shadow:0 4px 22px rgba(0,0,0,.35)}} .text{{text-align:center;line-height:1.25}} .boxed{{background:var(--accent);color:#111;padding:.15em .4em;text-shadow:none;border-radius:.12em}}
-.em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}} .kinetic .ghost{{position:absolute;inset:0;opacity:.13}} .kinetic .live{{position:relative}} .kinetic .g.big,.kinetic .ghost .big{{font-size:1.35em}}
+.em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}}
 .image .imwrap{{width:100%;aspect-ratio:auto;overflow:hidden;position:relative}} .image img,.image video{{display:block;width:100%;height:100%}}
 .image .imwrap:not(.fixedh) img{{height:auto}}
 .frame-print .imwrap{{border:{14 * U:.0f}px solid #f6f3ea;box-shadow:{10 * U:.0f}px {16 * U:.0f}px {30 * U:.0f}px rgba(0,0,0,.45)}}

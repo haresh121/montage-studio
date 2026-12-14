@@ -15,6 +15,7 @@ window.S = (function () {
     "slide-d": [{ opacity: 0, y: -900 }, { opacity: 1, y: 0, ease: "power3.out" }],
     wipe: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", ease: "power2.inOut" }],
     "wipe-u": [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", ease: "power2.inOut" }],
+    ghostpop: [{ opacity: 0.14, scale: 0.9 }, { opacity: 1, scale: 1, ease: "back.out(2.2)" }],
     none: [{ opacity: 1 }, { opacity: 1 }],
   };
   function enter(tl, sel, kind, t, dur) {

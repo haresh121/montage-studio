@@ -125,7 +125,9 @@ def review(proj):
         rep.append(f"- {'OK ' if not errs else 'FIX'} HyperFrames check: {len(errs)} errors, {len(warns)} warnings "
                    f"(layout/overlap, contrast, reading time, lint)")
         for sec, x in errs[:6] + [w for w in warns if w[0] in ("contrast", "craft") or "overlap" in w[1].get("code", "")][:8]:
-            rep.append(f"  - [{sec}] {x.get('message', x.get('code'))[:160]}")
+            where = f" at {x['time']:.1f}s" if isinstance(x.get("time"), (int, float)) else ""
+            what = f" \"{x['text'][:40]}\"" if x.get("text") else ""
+            rep.append(f"  - [{sec}]{where}{what} {x.get('message', x.get('code'))[:140]}")
         bad += bool(errs)
     except Exception:
         rep.append("- ?   HyperFrames check output not readable (run `npx hyperframes check` in hf/)")

@@ -85,11 +85,10 @@ def kinetic(c, b):
         em = w.startswith("*") and w.rstrip(".,!?;:").endswith("*")
         spans.append(f'<span class="w{" em big" if em else ""}">{esc(w.replace("*", ""))}</span>')
     c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 96))};}}")
-    c.js.append(f'S.words(tl,"#{i}","{b.get("enter", "pop")}",{json.dumps(times)},0.28);')
-    gspans = " ".join(x.replace(' class="w', ' class="g') for x in spans)
-    ghost = "" if b.get("ghost") is False else '<div class="ghost">' + gspans + "</div>"
-    # ghost = the whole line faintly visible before it is spoken, so the frame is never empty
-    return f'<div id="{i}" class="blk kinetic f-{b.get("font", "display")}" style="{c.box(b, 0.88)}">{ghost}<div class="live">{" ".join(spans)}</div></div>'
+    # ghost: the line sits faintly on screen before it is spoken, so the frame is never empty
+    kind = b.get("enter", "ghostpop" if b.get("ghost", True) else "pop")
+    c.js.append(f'S.words(tl,"#{i}","{kind}",{json.dumps(times)},0.28);')
+    return f'<div id="{i}" class="blk kinetic f-{b.get("font", "display")}" style="{c.box(b, 0.88)}">{" ".join(spans)}</div>'
 
 
 def image(c, b):
@@ -186,11 +185,15 @@ def chart(c, b):
         X = lambda x: 70 + (W - 260) * (x - x0) / max(1e-9, x1 - x0)
         Y = lambda y: Hh - 80 - (Hh - 150) * (y - y0) / max(1e-9, y1 - y0)
         cols = b.get("colors") or ["var(--accent)", "var(--accent2)", "var(--ink)"]
+        ends = sorted(((Y(p[-1][1]), k) for k, p in enumerate(ser.values())))  # keep end labels apart
+        lab_y, last = {}, -1e9
+        for yv, k in ends:
+            last = max(yv, last + 56); lab_y[k] = last
         for k, (name, pts) in enumerate(ser.items()):
             d = "M" + "L".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in pts)
             svg.append(f'<path class="ln ln{k}" d="{d}" fill="none" stroke="{cols[k % len(cols)]}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>')
             lx, ly = pts[-1]
-            svg.append(f'<text class="val lab{k}" x="{X(lx) + 16:.1f}" y="{Y(ly) + (12 if k else -4):.1f}" fill="{cols[k % len(cols)]}" style="fill:{cols[k % len(cols)]}">{esc(name)}</text>')
+            svg.append(f'<text class="val lab{k}" x="{X(lx) + 16:.1f}" y="{lab_y[k] + 14:.1f}" fill="{cols[k % len(cols)]}" style="fill:{cols[k % len(cols)]}">{esc(name)}</text>')
             c.js.append(f'S.draw(tl,"#{i} path.ln{k}",{t + 0.1:.3f},{b.get("draw", 1.6)});')
             c.js.append(f'tl.fromTo("#{i} .lab{k}",{{opacity:0}},{{opacity:1,duration:0.3}},{t + b.get("draw", 1.6):.3f});')
         for xv in b.get("xticks", [x0, x1]):

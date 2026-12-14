@@ -19,6 +19,7 @@ craft:
 - renderer 'screen' records with Playwright (url + actions); phone viewport for Shorts, desktop for 16:9.
 - Put a callout on every click, a title on every step.
 - Only record sites the user owns or public pages; never type passwords.
+- 'Captions: ''plain'' (boxed) over web pages; keep lower thirds and callout labels away from the caption zone.'
 stages:
 - research
 - proposal
