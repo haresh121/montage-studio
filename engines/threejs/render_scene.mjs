@@ -1,22 +1,32 @@
 // three.js scene clip renderer (headless Chrome via puppeteer-core, software GL if no GPU).
-//   node render_scene.mjs SCENE.js OUT_DIR W H FPS DUR T0
-// SCENE.js: export function init(THREE, ctx) { ...build...; return (t) => {...animate at t seconds...} }
-// ctx = {scene, camera, renderer, W, H, fps, dur, t0}. Deterministic: use t, never clocks or Math.random.
+//   node render_scene.mjs SCENE.js OUT_DIR W H FPS DUR T0 [CUES_JSON]
+// SCENE.js: export function init(THREE, ctx) { ...build...; return (t) => {...animate at t seconds (clip time)...} }
+// ctx = {scene, camera, renderer, W, H, fps, dur, t0, cues, anchors}. Deterministic: use t, never clocks or Math.random.
+//   cues    {name: project seconds} from the project/scene "cues" (word refs like "propeller#1"); compare with T = ctx.t0 + t.
+//   anchors fill it with {name: Object3D | Vector3 | (t) => Vector3}; their screen positions are written per frame to
+//           OUT_DIR/anchors.json so HTML labels, arrows and gauges can follow parts of the 3D model.
+// Helpers for build-up scenes: import * as K from "/kit3d.js" (engines/threejs/kit3d.js).
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..");
 const puppeteer = require(path.join(ROOT, "node_modules", "puppeteer-core"));
-const [scenePath, out, W, H, fps, dur, t0] = process.argv.slice(2);
+const [scenePath, out, W, H, fps, dur, t0, cuesJson] = process.argv.slice(2);
+const cues = cuesJson ? JSON.parse(cuesJson) : {};
 const three = path.join(ROOT, "node_modules", "three", "build", "three.module.js");
 const page_html = `<!doctype html><html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/three.js"}}</script>
 <script type="module">import * as THREE from "three"; import {init} from "/scene.js";
 const W=${W},H=${H}; const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(W,H); renderer.setPixelRatio(1);
 renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement); const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(38,W/H,0.1,500);
-const update=init(THREE,{scene,camera,renderer,W,H,fps:${fps},dur:${dur},t0:${t0}});
-window.frame=(t)=>{update(t);renderer.render(scene,camera);return renderer.domElement.toDataURL("image/jpeg",0.92);}; window.ready=true;</script></body></html>`;
+const anchors={}; const update=await init(THREE,{scene,camera,renderer,W,H,fps:${fps},dur:${dur},t0:${t0},cues:${JSON.stringify(cues)},anchors});
+const v=new THREE.Vector3();
+window.frame=(t)=>{update(t);scene.updateMatrixWorld(true);renderer.render(scene,camera);const a={};
+  for(const [k,o] of Object.entries(anchors)){ if(typeof o==="function") v.copy(o(t)); else if(o.isVector3) v.copy(o); else o.getWorldPosition(v);
+    v.project(camera); a[k]=[+((v.x+1)/2*W).toFixed(1),+((1-v.y)/2*H).toFixed(1)]; }
+  return {img:renderer.domElement.toDataURL("image/jpeg",0.92),a};}; window.ready=true;</script></body></html>`;
 const srv = http.createServer((q, r) => {
-  const m = { "/": [page_html, "text/html"], "/three.js": [fs.readFileSync(three), "text/javascript"], "/scene.js": [fs.readFileSync(scenePath), "text/javascript"] }[q.url.split("?")[0]];
+  const m = { "/": [page_html, "text/html"], "/three.js": [fs.readFileSync(three), "text/javascript"], "/scene.js": [fs.readFileSync(scenePath), "text/javascript"],
+    "/kit3d.js": [fs.readFileSync(path.join(ROOT, "engines", "threejs", "kit3d.js")), "text/javascript"] }[q.url.split("?")[0]];
   if (!m) {
     const u = decodeURIComponent(q.url.split("?")[0]);
     const lib = path.join(path.dirname(three), path.basename(u));           // three.module.js imports ./three.core.js
@@ -31,10 +41,12 @@ const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ["
 const pg = await b.newPage(); await pg.setViewport({ width: +W, height: +H });
 pg.on("pageerror", (e) => console.error("page error:", e.message)); pg.on("console", (m) => m.type() === "error" && console.error("page:", m.text()));
 await pg.goto(`http://127.0.0.1:${srv.address().port}/`); await pg.waitForFunction("window.ready === true", { timeout: 120000 });
-const n = Math.round(+dur * +fps);
+const n = Math.round(+dur * +fps); const names = {};
 for (let f = 0; f < n; f++) {
-  const url = await pg.evaluate((t) => window.frame(t), f / +fps);
-  fs.writeFileSync(path.join(out, `f${String(f).padStart(5, "0")}.jpg`), Buffer.from(url.split(",")[1], "base64"));
+  const { img, a } = await pg.evaluate((t) => window.frame(t), f / +fps);
+  fs.writeFileSync(path.join(out, `f${String(f).padStart(5, "0")}.jpg`), Buffer.from(img.split(",")[1], "base64"));
+  for (const [k, p] of Object.entries(a)) (names[k] ||= []).push(p);
   if (f % 30 === 0) console.log(`frame ${f}/${n}`);
 }
+if (Object.keys(names).length) fs.writeFileSync(path.join(out, "anchors.json"), JSON.stringify({ fps: +fps, t0: +t0, names }));
 await b.close(); srv.close();

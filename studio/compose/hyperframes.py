@@ -65,6 +65,10 @@ def bg_html(c, s, st):
     elif bg.get("video"):
         inner = (f'<video id="bgv_{s["id"]}" class="clip layer full" muted src="{c.asset(bg["video"])}" data-start="{max(0, s["_t0"] - 0.6):.3f}" '
                  f'data-duration="{s["_dur"] + 1.2:.3f}" data-media-start="{bg.get("from", 0)}"></video>')
+    if bg.get("glow"):  # dark intro look: soft accent glow behind the hero icon
+        g = bg["glow"] if isinstance(bg["glow"], str) else "var(--accent)"
+        inner += f'<div class="glowc" style="--g:{g}"></div>'
+        c.js.append(f'tl.fromTo("#{i} .glowc",{{opacity:0.55,scale:0.92}},{{opacity:1,scale:1.06,duration:{max(0.6, s["_dur"]):.2f},ease:"sine.inOut"}},{s["_t0"]:.3f});')
     color = bg.get("color", "var(--bg)")
     grad = f"background:linear-gradient(160deg,{bg['gradient'][0]},{bg['gradient'][1]});" if bg.get("gradient") else f"background:{color};"
     return f'<div class="bg tex-{tex} {"dim" if bg.get("dim") else ""}" id="{i}" style="{grad}">{inner}</div>'
@@ -107,7 +111,8 @@ def build(proj):
             assets.add("__clip__" + clip)
             inner += (f'<video id="v_{s["id"]}" class="clip layer full" muted src="{clip}" data-start="{a:.3f}" data-duration="{z - a:.3f}" '
                       f'data-media-start="{s.get("clip_from", 0)}"></video>')
-        cam = s.get("cam") or {"from": [0, 0, 1.0], "to": [0, 0, 1.06]}
+        cam = s.get("cam") or ({"from": [0, 0, 1.0], "to": [0, 0, 1.06]} if s.get("renderer", "html") == "html"
+                               else {"from": [0, 0, 1.0], "to": [0, 0, 1.0]})  # 3D/footage move themselves; overlays must stay on their anchors
         blk_html = []
         for b in s.get("blocks", []):
             fnc = B.TYPES.get(b["type"])
@@ -116,8 +121,11 @@ def build(proj):
             blk_html.append(fnc(c, b))
         js.append(f'S.camera(tl,"#cam_{s["id"]}",{json.dumps(cam["from"])},{json.dumps(cam["to"])},{a:.3f},{z:.3f});')
         # wrapper is untimed (HyperFrames rule: a timed <video> must not sit inside a timed element); GSAP shows/hides it
-        js.append(f'tl.set("#sc_{s["id"]}",{{autoAlpha:0}},0);tl.set("#sc_{s["id"]}",{{autoAlpha:1}},{a:.3f});tl.set("#sc_{s["id"]}",{{autoAlpha:0}},{z:.3f});')
-        body.append(f'<div class="scene" id="sc_{s["id"]}" style="z-index:{10 + k};visibility:hidden">'
+        first = a <= 0.001  # the opening scene is visible in the static page too, so frame 0 (the thumbnail) is never empty
+        if not first:
+            js.append(f'tl.set("#sc_{s["id"]}",{{autoAlpha:0}},0);tl.set("#sc_{s["id"]}",{{autoAlpha:1}},{a:.3f});')
+        js.append(f'tl.set("#sc_{s["id"]}",{{autoAlpha:0}},{z:.3f});')
+        body.append(f'<div class="scene" id="sc_{s["id"]}" style="z-index:{10 + k};visibility:{"visible" if first else "hidden"}">'
                     f'{inner}<div class="cam" id="cam_{s["id"]}">{"".join(blk_html)}</div>'
                     f'<div class="overlay tex-{(s.get("bg") or {}).get("texture", st.get("texture", "none"))}"></div></div>')
         if k:
@@ -168,9 +176,11 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .overlay.tex-paper::after,.overlay.tex-film::after,.overlay.tex-dark::after,.overlay.tex-dust::after{{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}}
 .bg.tex-grid{{background-image:linear-gradient(rgba(255,255,255,.08) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.08) 2px,transparent 2px)!important;background-size:{60 * U:.0f}px {60 * U:.0f}px!important;background-color:var(--bg)!important}}
 .bg.tex-paper{{background:var(--bg)}}
+.overlay.tex-noise{{background:url(vendor/grain.png);opacity:.42;mix-blend-mode:multiply}}
+.glowc{{position:absolute;inset:-10%;background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--g) 55%,transparent) 0,color-mix(in srgb,var(--g) 18%,transparent) 26%,transparent 52%)}}
 .blk{{position:absolute;}}
 .f-display{{font-family:var(--font-display),var(--font-indic);font-weight:800}} .f-body{{font-family:var(--font-body),var(--font-indic)}}
-.f-serif{{font-family:var(--font-serif),var(--font-indic)}} .f-mono{{font-family:var(--font-mono),var(--font-indic)}} .f-hand{{font-family:var(--font-hand),var(--font-indic)}}
+.f-serif{{font-family:var(--font-serif),var(--font-indic)}} .f-italic{{font-family:"Playfair Display Italic",var(--font-indic);font-style:italic}} .f-mono{{font-family:var(--font-mono),var(--font-indic)}} .f-hand{{font-family:var(--font-hand),var(--font-indic)}}
 .title{{text-align:center;line-height:1.02;letter-spacing:-.01em;text-shadow:0 4px 22px rgba(0,0,0,.35)}} .text{{text-align:center;line-height:1.25}} .boxed{{background:var(--accent);color:#111;padding:.15em .4em;text-shadow:none;border-radius:.12em}}
 .em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}}
 .image .imwrap{{width:100%;aspect-ratio:auto;overflow:hidden;position:relative}} .image img,.image video{{display:block;width:100%;height:100%}}
@@ -204,6 +214,38 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .timeline .tev{{position:absolute;top:0;height:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:{220 * U:.0f}px;text-align:center}}
 .timeline .ty{{font-size:{54 * U:.0f}px;color:var(--accent)}} .timeline .tdot{{width:{30 * U:.0f}px;height:{30 * U:.0f}px;border-radius:50%;background:var(--accent)}} .timeline .tl{{font-size:{30 * U:.0f}px}}
 #flash{{position:absolute;inset:0;background:#fff;opacity:0;z-index:950;pointer-events:none}}
+.icon .ico{{width:100%;height:auto;overflow:visible;filter:drop-shadow({9 * U:.0f}px {9 * U:.0f}px 0 var(--ink-line,#111))}}
+.icon.glow .ico{{filter:drop-shadow(0 0 {40 * U:.0f}px var(--accent)) drop-shadow(0 0 {12 * U:.0f}px var(--accent))}}
+.icon .ilab{{text-align:center;font-size:{50 * U:.0f}px;margin-top:.2em;text-transform:uppercase}}
+.window{{background:var(--icon-paper,#fbfaf6);color:#111;border:{5 * U:.0f}px solid var(--ink-line,#111);border-radius:{14 * U:.0f}px;box-shadow:{12 * U:.0f}px {12 * U:.0f}px 0 var(--ink-line,#111);overflow:hidden}}
+.window .wtitle{{background:#111;color:#fff;font:700 .8em var(--font-body);padding:.45em .7em}} .window .dots i{{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.35em;background:#ff5f57}}
+.window .dots i:nth-child(2){{background:#febc2e}} .window .dots i:nth-child(3){{background:#28c840}}
+.window .wbody{{padding:.6em .8em;line-height:1.35}} .window .wrow{{margin:.25em 0;font-weight:600}} .window .mono{{font-family:var(--font-mono);font-size:.85em;background:#f0ede2;padding:.1em .35em}}
+.window .wbar{{height:.6em;background:#e4e0d4;margin:.5em 0;border-radius:.3em}} .window .wbar i{{display:block;height:100%;width:55%;background:var(--accent);border-radius:.3em}}
+.w-code{{background:#14161c;color:#d6e2ff}} .w-code .mono{{background:transparent;color:#9fe6a0}} .w-warn .wtitle{{background:var(--icon-yellow,#ffc533);color:#111}}
+.race .rrow{{margin:.5em 0 .9em}} .race .rlab{{display:flex;justify-content:space-between;font-size:.9em;text-transform:uppercase}} .race .rt{{font-family:var(--font-mono);font-size:.8em}}
+.race .rtrack{{height:1.1em;border:{5 * U:.0f}px solid var(--ink-line,#111);background:var(--icon-paper,#fbfaf6);box-shadow:{8 * U:.0f}px {8 * U:.0f}px 0 var(--ink-line,#111);margin-top:.2em}}
+.race .rfill{{height:100%;transform-origin:0 50%}} .race .rdone{{display:inline-block;margin-top:.35em;font-size:.7em;background:#111;color:#fff;padding:.1em .45em}}
+.cursor .ico{{width:100%;overflow:visible;filter:drop-shadow({6 * U:.0f}px {6 * U:.0f}px 0 #111)}} .cursor .ring{{position:absolute;left:0;top:0;width:60%;aspect-ratio:1;border:{6 * U:.0f}px solid var(--accent);border-radius:50%;transform:translate(-50%,-50%);opacity:0}}
+.flyo .ico{{width:100%;filter:drop-shadow({6 * U:.0f}px {6 * U:.0f}px 0 #111)}}
+.sticker{{color:#111;padding:.25em .6em;border:{5 * U:.0f}px solid #111;box-shadow:{8 * U:.0f}px {8 * U:.0f}px 0 #111;white-space:nowrap;text-transform:uppercase}}
+.title.halftone{{color:var(--accent);background:radial-gradient(circle,rgba(0,0,0,.42) 30%,transparent 32%) 0 0/{12 * U:.0f}px {12 * U:.0f}px,var(--accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:contrast(1.1)}}
+.title.condensed{{font-family:"Anton",var(--font-indic);font-weight:400;letter-spacing:.005em;text-transform:uppercase;line-height:.95}}
+.kinetic.left{{text-align:left}} .kinetic.left .w{{margin-right:.08em}}
+.label3d{{position:absolute;width:0;height:0}} .label3d .ldot{{position:absolute;left:{-9 * U:.0f}px;top:{-9 * U:.0f}px;width:{18 * U:.0f}px;height:{18 * U:.0f}px;border-radius:50%;background:var(--accent);border:{4 * U:.0f}px solid #111}}
+.label3d line{{stroke:#111;stroke-width:{5 * U:.0f}}} .label3d .ltext{{position:absolute;white-space:nowrap;color:var(--accent);-webkit-text-stroke:{7 * U:.0f}px #111;paint-order:stroke fill}}
+.checklist .citem{{display:flex;align-items:center;gap:.4em;margin:.2em 0;background:rgba(10,30,14,.78);color:#fff;border:{3 * U:.0f}px solid #3ccf6e;padding:.12em .5em .12em .25em;border-radius:.3em;width:max-content}}
+.checklist .tick{{display:inline-flex;align-items:center;justify-content:center;width:1.1em;height:1.1em;border-radius:.2em;background:#3ccf6e}} .checklist .tick svg{{width:80%;height:80%}}
+.gauge svg{{width:100%;overflow:visible}} .gauge .gface{{fill:#151515;stroke:#111;stroke-width:6}} .gauge .garc{{fill:none;stroke:url(#g);stroke:var(--accent);stroke-width:12;stroke-linecap:round}}
+.gauge line{{stroke:#fff;stroke-width:4}} .gauge .needle{{stroke:var(--icon-red,#ff4a3d);stroke-width:7;stroke-linecap:round}} .gauge .hub{{fill:#fff}}
+.gauge .gv{{position:absolute;left:0;right:0;top:58%;text-align:center;color:#7CFF7C;font-size:{52 * U:.0f}px}} .gauge .gu{{position:absolute;left:0;right:0;top:76%;text-align:center;color:#ddd;font-size:{26 * U:.0f}px}}
+.readout{{background:#0d1a10;border:{5 * U:.0f}px solid #111;border-radius:{10 * U:.0f}px;padding:.1em .5em;text-align:center;box-shadow:inset 0 0 {20 * U:.0f}px rgba(0,0,0,.8)}}
+.readout .rv{{color:#7CFF7C;text-shadow:0 0 {14 * U:.0f}px rgba(124,255,124,.6)}} .readout .rl{{color:#cfe;font-size:{26 * U:.0f}px}}
+.force{{position:absolute;width:0;height:0}} .force .frot{{position:absolute;left:0;top:0;width:0;height:0}}
+.force .shaft{{position:absolute;left:{-15 * U:.0f}px;bottom:0;width:{30 * U:.0f}px;height:0;border:{5 * U:.0f}px solid #111;border-top:none}}
+.force .head{{position:absolute;left:50%;bottom:100%;width:0;height:0;transform:translateX(-50%);border-left:{34 * U:.0f}px solid transparent;border-right:{34 * U:.0f}px solid transparent;border-bottom:{48 * U:.0f}px solid red;filter:drop-shadow(0 {-4 * U:.0f}px 0 #111)}}
+.force .flab{{position:absolute;left:{40 * U:.0f}px;top:{-70 * U:.0f}px;font-size:{56 * U:.0f}px;-webkit-text-stroke:{8 * U:.0f}px #111;paint-order:stroke fill;white-space:nowrap}}
+.mark .ico{{width:100%;filter:drop-shadow({6 * U:.0f}px {6 * U:.0f}px 0 #111)}}
 {cap_css}
 {"".join(css)}
 """

@@ -50,6 +50,22 @@ detection, background removal).
   brands or copyrighted characters in generated art.
 - Blender runs headless in its own process, never inside the user's open file.
 
+## Two signature Shorts formats
+
+**tech-brief** (style `flat-paper`, captions `build`). A dark opening with a glowing hero icon and the hook in white
+condensed type plus an orange serif italic tail (`text` with `font: "italic"`), all on screen at frame 0 with captions off.
+Then light paper: the narration builds at the top-left, one huge orange halftone word per beat
+(`title` class `condensed halftone`), flat sticker icons on every noun, `window` cards whose rows land on words,
+`race` bars for speed claims, `fly` arcs for transfers, a `cursor` for clicks, a closing question.
+
+**build-up-3d** (style `toy-room`, captions `bubbly`). One three.js (or Blender) script for the whole video, built with
+`engines/threejs/kit3d.js` (room, toy materials, propellers, motors, air particles, orbit camera). Project `cues` map
+part names to spoken words; the script compares them with `T = ctx.t0 + t`, so parts pop in on their words and stay.
+Put every labelled part in `ctx.anchors`; `label`, `force`, `gauge`, `readout` and `mark` blocks with `anchor` follow
+the model on screen. A `checklist` top-left gains a tick per part. Arc: everyday object → "would it ...?" → no, force
+arrows show why → fix one problem per scene → finished machine moving → question for the comments.
+Run `studio clips` before `render`: the anchors come from the clips.
+
 ## Languages
 
 `studio localize PROJ --lang hi` copies a finished project; translate `script` line by line (same count) and on-screen

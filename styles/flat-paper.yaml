@@ -1,0 +1,8 @@
+# Tech-brief look (The Diff style): light paper-noise ground, bold ink type, hot orange halftone headline words,
+# flat sticker icons with thick outlines and hard shadows. Captions are the narration building at the top-left.
+name: flat-paper
+colors: {bg: "#ecebe6", ink: "#121212", accent: "#e64510", accent2: "#ffc533", marker: "#e64510", land: "#d9d6cc", sea: "#ecebe6", card: "#fbfaf6"}
+fonts: {display: "Anton", body: "Inter", serif: "Playfair Display", mono: "Space Mono", hand: "Permanent Marker", caption: "Inter"}
+texture: noise
+captions: build
+transition: slide-up

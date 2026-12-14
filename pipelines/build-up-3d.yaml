@@ -1,0 +1,47 @@
+summary: 3D build-up explainer (Clever On Purpose 3D style) - one object in a cosy toy room is fixed one problem at a time until it becomes a new machine; checklist of parts, labels that follow the model, force arrows, gauges, check and cross marks
+best_for:
+- why X can't do Y (and what it takes to make it work)
+- how a machine works, built part by part (drone, hovercraft, bike gears, fridge, jet engine)
+- what if questions answered by building
+- science of everyday objects
+styles:
+- toy-room
+renderers:
+- threejs (engines/threejs/kit3d.js room kit; one shared scene script for the whole video)
+- blender (same contract: ctx.cues and ctx.anchors)
+blocks:
+- checklist (parts built so far, ticked on their words)
+- label (text with a leader line that follows a 3D anchor)
+- force (push / weight / thrust arrows that can grow or shrink with 'to')
+- gauge (dial with needle and count-up)
+- readout (glowing number box, e.g. a scale)
+- mark (big check or cross)
+- title, text, sticker
+captions: bubbly (rounded white words, black outline, yellow emphasis, near the top)
+craft:
+- Start with the everyday object and a clear question ("would it fly?"). Answer no, and show why with force arrows (push vs weight) and a red cross.
+- Each scene fixes exactly one problem; the new part pops in on the word that names it ("This is the propeller.").
+- One 3D script for all scenes; project "cues" map part names to spoken words and the script compares them with T = ctx.t0 + t, so the build state carries across scenes.
+- Put anchors (ctx.anchors) on every part you will label; labels, arrows, gauges and marks follow them on screen.
+- Checklist top-left grows by one tick per new part; earlier ticks stay (items without 'at' are already done).
+- Camera orbits slowly around the object and leans in while parts are added; nothing is ever still.
+- Add an "Imagination only" tag when the build is not physically exact; keep numbers approximate and sourced.
+- End with the finished machine moving and a question for the comments.
+stages:
+- research
+- proposal
+- script
+- scene_plan
+- assets (3D scene script)
+- voice
+- music
+- style_frames
+- clips
+- render
+- review
+gates:
+- proposal
+- script
+- scene_plan (with music_plan.json)
+- style_frames
+- final

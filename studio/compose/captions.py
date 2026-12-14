@@ -1,24 +1,27 @@
 """Word-timed captions as HTML (the browser shapes every script: Latin, Devanagari, Telugu, Tamil...).
 
-Styles: punch, karaoke, slide, terminal, sticker, focus, stack, vox, plain, off.
-Placement per scene: scene["caption"] = top | middle | bottom | off (default bottom, above the platform UI).
+Styles: punch, karaoke, slide, terminal, sticker, focus, stack, vox, plain, bubbly, build, off.
+  bubbly = big rounded white words, black outline, yellow emphasis (3D build-up explainers)
+  build  = the sentence types itself out word by word, left-aligned ink text at the top (tech-brief)
+Placement per scene: scene["caption"] = head | top | middle | bottom | off (default bottom, above the platform UI;
+bubbly defaults to top, build to head).
 """
 import html as H
 import json, re
 
-STYLES = ("punch", "karaoke", "slide", "terminal", "sticker", "focus", "stack", "vox", "plain", "off")
-MAXW = {"punch": 3, "sticker": 3, "stack": 6, "karaoke": 6, "slide": 6, "focus": 7, "terminal": 7, "vox": 8, "plain": 9}
-ZONES = {"portrait": {"top": 0.22, "middle": 0.5, "bottom": 0.70}, "landscape": {"top": 0.12, "middle": 0.5, "bottom": 0.86}}
+STYLES = ("punch", "karaoke", "slide", "terminal", "sticker", "focus", "stack", "vox", "plain", "bubbly", "build", "off")
+MAXW = {"punch": 3, "sticker": 3, "stack": 6, "karaoke": 6, "slide": 6, "focus": 7, "terminal": 7, "vox": 8, "plain": 9, "bubbly": 6, "build": 16}
+ZONES = {"portrait": {"head": 0.075, "top": 0.22, "middle": 0.5, "bottom": 0.70}, "landscape": {"head": 0.07, "top": 0.12, "middle": 0.5, "bottom": 0.86}}
 
 
-def phrases(words, maxw, maxc=34):
+def phrases(words, maxw, maxc=34, stops=r"[.,;:!?।]$", gap=0.35):
     out, cur = [], []
     for k, w in enumerate(words):
         cur.append(w)
         nxt = words[k + 1] if k + 1 < len(words) else None
         txt = " ".join(x["w"] for x in cur)
         if (nxt is None or nxt["line"] != w["line"] or len(cur) >= maxw or len(txt) > maxc
-                or (re.search(r"[.,;:!?।]$", w["w"]) and len(cur) >= 2) or (nxt and nxt["s"] - w["e"] > 0.35)):
+                or (re.search(stops, w["w"]) and len(cur) >= 2) or (nxt and nxt["s"] - w["e"] > gap)):
             out.append(cur); cur = []
     return out
 
@@ -34,10 +37,15 @@ def build(P, style, accent="var(--accent)"):
     def zone(t):
         for s in scenes:
             if s["_t0"] <= t < s["_t1"]:
-                return s.get("caption", "bottom")
-        return "bottom"
+                return s.get("caption", default_zone)
+        return default_zone
 
-    ph = phrases(P.words, MAXW.get(style, 6))
+    if style == "build":  # the build style is the sentence at the top: one sentence per card, split only when long
+        default_zone = "head"
+        ph = phrases(P.words, 18, 95, r"[.!?।]$", 0.9)
+    else:
+        default_zone = "top" if style == "bubbly" else "bottom"
+        ph = phrases(P.words, MAXW.get(style, 6))
     html, js = [], []
     for k, p in enumerate(ph):
         t0 = p[0]["s"] - 0.03
@@ -49,7 +57,7 @@ def build(P, style, accent="var(--accent)"):
         words = []
         for j, w in enumerate(p):
             raw = w["w"].replace("*", "")
-            em = w["w"].startswith("*") or (style in ("punch", "sticker") and len(re.sub(r"\W", "", raw)) >= 7)
+            em = w["w"].startswith("*") or (style in ("punch", "sticker", "bubbly") and len(re.sub(r"\W", "", raw)) >= 7)
             words.append(f'<span class="cw{" cem" if em else ""}" id="cw{k}_{j}">{H.escape(raw)}</span>')
         html.append(f'<div class="cap cap-{style}" id="cp{k}" style="top:{y * 100:.1f}%">{" ".join(words)}</div>')
         js.append(f'tl.set("#cp{k}",{{autoAlpha:1}},{t0:.3f});tl.set("#cp{k}",{{autoAlpha:0}},{t1:.3f});')
@@ -57,6 +65,8 @@ def build(P, style, accent="var(--accent)"):
             js.append(f'tl.fromTo("#cp{k}",{{scale:0.6}},{{scale:1,duration:0.18,ease:"back.out(3)"}},{t0:.3f});')
         elif style == "sticker":
             js.append(f'tl.fromTo("#cp{k}",{{scale:1.5,rotation:{-4 if k % 2 else 3}}},{{scale:1,rotation:{-2 if k % 2 else 2},duration:0.16,ease:"power4.out"}},{t0:.3f});')
+        elif style == "bubbly":
+            js.append(f'tl.fromTo("#cp{k}",{{scale:0.7,y:20}},{{scale:1,y:0,duration:0.22,ease:"back.out(2.6)"}},{t0:.3f});')
         elif style == "stack":
             js.append(f'tl.fromTo("#cp{k}",{{y:40,opacity:0}},{{y:0,opacity:1,duration:0.2}},{t0:.3f});')
         for j, w in enumerate(p):
@@ -68,6 +78,8 @@ def build(P, style, accent="var(--accent)"):
             elif style == "focus":
                 js.append(f'tl.fromTo("#cw{k}_{j}",{{opacity:0.3}},{{opacity:1,duration:0.1}},{ws:.3f});')
                 js.append(f'tl.to("#cw{k}_{j}",{{opacity:0.3,duration:0.15}},{w["e"]:.3f});')
+            elif style == "build":
+                js.append(f'tl.fromTo("#cw{k}_{j}",{{opacity:0,y:12}},{{opacity:1,y:0,duration:0.12}},{ws:.3f});')
             elif style == "terminal":
                 js.append(f'tl.fromTo("#cw{k}_{j}",{{opacity:0}},{{opacity:1,duration:0.01}},{ws:.3f});')
     css = f"""
@@ -93,6 +105,12 @@ def build(P, style, accent="var(--accent)"):
 .cap-stack .cw:first-child{{display:block;font-size:.6em;color:{accent}}}
 .cap-vox{{font-family:var(--font-body),var(--font-indic);font-size:{38 * U:.0f}px;font-weight:600;color:#f4f3ef;left:auto;right:auto;
   width:max-content;max-width:84%;margin-left:50%;translate:-50% 0;background:rgba(14,14,16,.82);padding:{10 * U:.0f}px {20 * U:.0f}px;border-radius:{4 * U:.0f}px}}
+.cap-bubbly{{font-family:"Fredoka",var(--font-indic);font-weight:700;font-size:{84 * U:.0f}px;color:#fff;line-height:1.05;
+  -webkit-text-stroke:{10 * U:.0f}px #111;paint-order:stroke fill;text-shadow:0 {8 * U:.0f}px 0 rgba(0,0,0,.35)}}
+.cap-bubbly .cem{{color:#ffd23f}}
+.cap-build{{font-family:var(--font-body),var(--font-indic);font-weight:800;font-size:{62 * U:.0f}px;color:var(--ink);text-align:left;
+  left:7%;right:7%;transform:none;line-height:1.18;letter-spacing:-0.01em}}
+.cap-build .cw{{display:inline-block;opacity:0}} .cap-build .cem{{color:var(--accent)}}
 .cap-plain{{font-family:var(--font-body),var(--font-indic);font-size:{44 * U:.0f}px;font-weight:600;color:#fff;left:auto;right:auto;
   width:max-content;max-width:86%;margin-left:50%;translate:-50% 0;background:rgba(0,0,0,.66);padding:{8 * U:.0f}px {18 * U:.0f}px;border-radius:{8 * U:.0f}px}}
 """

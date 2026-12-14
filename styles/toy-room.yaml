@@ -1,0 +1,8 @@
+# 3D build-up explainer look (Clever On Purpose 3D style): warm stylised room, bubbly outlined captions at the top,
+# green checklist, orange labels with leader lines, red/blue force arrows.
+name: toy-room
+colors: {bg: "#6b4a34", ink: "#ffffff", accent: "#ff9d2e", accent2: "#ffd23f", marker: "#ff4a3d", land: "#8a6a4f", sea: "#3a2a1f", card: "#fff7e8"}
+fonts: {display: "Fredoka", body: "Fredoka", serif: "Fredoka", mono: "Space Mono", hand: "Permanent Marker", caption: "Fredoka"}
+texture: none
+captions: bubbly
+transition: cut

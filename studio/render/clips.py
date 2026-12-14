@@ -2,6 +2,8 @@
 
 renderer: blender   {"script": "scenes/s3.py"}  scene script: build(ctx) -> update(t)   (Blender, headless; never the open file)
           threejs   {"script": "scenes/s3.js"}  module: export function init(THREE, ctx) -> update(t)
+                    both 3D renderers take "cues": {"prop": "propeller"} (word -> ctx.cues.prop, project seconds) and export
+                    ctx.anchors screen tracks to clips/<id>.anchors.json for label / force / gauge / mark overlays
           manim     {"script": "scenes/s3.py", "class": "Scene3"}
           footage   {"src": "talk.mp4", "from": 12.0, "crop": "face|center|x,y,w,h", "speed": 1.0}
           screen    {"url": "https://...", "actions": [{"do": "click", "sel": "text=Pricing"}, {"do": "scroll", "y": 800}, ...]}
@@ -36,11 +38,25 @@ def blender(P, s, out):
         sys.exit("Blender not found and no three.js fallback given")
     a, d = _span(s)
     fr = P.p("clips", f"{s['id']}_frames"); shutil.rmtree(fr, ignore_errors=True); fr.mkdir(parents=True)
-    env = dict(os.environ, SHORTS_ENGINE=os.environ.get("SHORTS_ENGINE", "auto"))
+    env = dict(os.environ, SHORTS_ENGINE=os.environ.get("SHORTS_ENGINE", "auto"), STUDIO_CUES=json.dumps(cues(P, s, a)))
     subprocess.run([exe, "-b", "--factory-startup", "-P", str(ROOT / "engines" / "blender" / "scene_runner.py"), "--",
                     str(P.p(s["script"])), str(fr), str(P.w), str(P.h), str(P.fps), f"{d:.3f}", f"{a:.3f}",
                     str(s.get("samples", 32)), str(s.get("every", 1))], check=True, env=env)
-    encode(fr, out, P.fps); shutil.rmtree(fr, ignore_errors=True)
+    encode(fr, out, P.fps); _keep_anchors(fr, out); shutil.rmtree(fr, ignore_errors=True)
+
+
+def cues(P, s, a):
+    """Cues {name: word ref ('propeller', 'spin#2') | seconds} -> PROJECT seconds, from the project-level "cues" plus the scene's.
+    Word refs are searched over the whole voiceover, so one 3D script can be shared by every scene and keep its state
+    (scene scripts use T = ctx.t0 + t, the project clock)."""
+    allc = dict(P.d.get("cues") or {}, **(s.get("cues") or {}))
+    return {k: round(float(v) if isinstance(v, (int, float)) else P.when(v, 0.0, 1e9, f"cues.{k}"), 3) for k, v in allc.items()}
+
+
+def _keep_anchors(fr, out):
+    f = fr / "anchors.json"
+    if f.exists():
+        shutil.copy2(f, out.with_suffix(".anchors.json"))
 
 
 def threejs(P, s, out):
@@ -48,8 +64,8 @@ def threejs(P, s, out):
     fr = P.p("clips", f"{s['id']}_frames"); shutil.rmtree(fr, ignore_errors=True); fr.mkdir(parents=True)
     node = "node.exe" if os.name == "nt" else "node"
     subprocess.run([node, str(ROOT / "engines" / "threejs" / "render_scene.mjs"), str(P.p(s["script"])), str(fr), str(P.w), str(P.h),
-                    str(P.fps), f"{d:.3f}", f"{a:.3f}"], check=True, cwd=str(ROOT))
-    encode(fr, out, P.fps); shutil.rmtree(fr, ignore_errors=True)
+                    str(P.fps), f"{d:.3f}", f"{a:.3f}", json.dumps(cues(P, s, a))], check=True, cwd=str(ROOT))
+    encode(fr, out, P.fps); _keep_anchors(fr, out); shutil.rmtree(fr, ignore_errors=True)
 
 
 def manim(P, s, out):

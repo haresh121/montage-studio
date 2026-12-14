@@ -9,7 +9,8 @@
   "style": "blueprint",                  // styles/*.yaml
   "script": ["line one", "line *two*"],  // spoken text, one row per line; *word* = emphasis (not spoken differently)
   "scenes": [ ... ],
-  "captions": {"style": "auto"},         // auto (playbook) | punch karaoke slide terminal sticker focus stack vox plain off
+  "captions": {"style": "auto"},         // auto (playbook) | punch karaoke slide terminal sticker focus stack vox plain bubbly build off
+  "cues": {"prop": "propeller"},         // 3D scenes: part name -> spoken word (project seconds in ctx.cues)
   "music": {"source": "stable-audio", "base": "cinematic documentary score, piano and strings", "key": "D minor", "bpm": 90},
   "voice": {"voice": "Siddhant"},        // Maya 2 voice name, or use --profile NAME for a cloned voice
   "tail": 1.2                            // seconds after the last word
@@ -25,15 +26,16 @@
  "music": "keep",                           // optional: keep | change | crossfade | riser | hit | drop | layer
  "renderer": "html",                        // html | blender | threejs | manim | footage | screen
  "bg": {"layers": ["photo1", "scan2"]},     // or {"image": "x.jpg", "treat": "dark"} | {"video": "x.mp4"} | {"gradient": [a, b]}
-                                            //   | {"color": "#111"}; plus "texture": paper grain film dark dust grid none
+                                            //   | {"color": "#111", "glow": true}; plus "texture": paper grain film dark dust grid noise none
  "cam": {"from": [0, 0, 1.0], "to": [-2, 1, 1.1]},   // [x%, y%, zoom] slow move over the scene
- "caption": "bottom",                       // top | middle | bottom | off
+ "caption": "bottom",                       // head | top | middle | bottom | off (build defaults to head, bubbly to top)
  "out": "slide",                            // transition into the next scene
  "blocks": [ ... ]}
 ```
 
 Renderer fields: blender `{"script": "scenes/s3.py", "fallback": "scenes/s3.js", "samples": 32, "every": 1}` ·
-threejs `{"script": "scenes/s3.js"}` · manim `{"script": "scenes/s3.py", "class": "Name"}` ·
+threejs `{"script": "scenes/s3.js", "cues": {...}}` (helpers: `import * as K from "/kit3d.js"`; fill `ctx.anchors` to let
+overlays follow parts) · manim `{"script": "scenes/s3.py", "class": "Name"}` ·
 footage `{"src": "clip.mp4", "from": 12.0, "crop": "face|center|x,y,w,h", "zoom": 1.15, "speed": 1, "sync": false}` ·
 screen `{"url": "...", "actions": [{"do": "click|type|scroll|hover|goto", "sel": "...", "text": "...", "y": 600, "wait": 0.8}]}`.
 
@@ -61,5 +63,23 @@ All: `type, id, x, y (centre, 0-1), w (0-1), h, at (word | "+1.2" | word#2), ent
 | code | text, cps, size |
 | timeline | events [{year, label, at}], dur |
 | box | color (any CSS, gradients too), h, enter |
+| kinetic `align: "left"` | the line builds left-aligned (tech-brief) |
+| title `class` | `condensed` (Anton caps), `halftone` (accent with print dots), `boxed` |
+| text `font: "italic"` | orange serif italic accent line (Playfair Display Italic) |
+| icon | name (folder file laptop monitor phone cursor bolt lock star check cross warning play zip cloud chip server battery wifi gear code search mail user chart globe money heart clock rocket), color, label, glow, float |
+| window | title, rows (text; `` `code` `` rows; `-` = bar), kind (app code warn), row_at [word per row], size |
+| race | items [{label, secs, color, done}], speed (screen s per real s) |
+| fly | icon, from [x, y], to [x, y], bend, size, dur |
+| cursor | from [x, y], to [x, y], dur - clicks on its word |
+| sticker | text, color, rot, size |
+| label | text, anchor (3D point) or x/y, dx, dy (px at 1080), size |
+| checklist | items [{text, at}] (no at = already ticked), x, y, size |
+| gauge | value, max, unit, count, dec, anchor or x/y |
+| readout | value ("0.6 lb"), label, size, anchor or x/y |
+| force | dir (up down left right), length, color, label, to [{at, length}], anchor or x/y |
+| mark | kind (check cross), size, anchor or x/y |
+
+Anchors come from the scene's 3D clip (`clips/<scene>.anchors.json`, written by `studio clips`), so render clips before
+the page. A block with `anchor` follows that part of the model frame by frame.
 
 Country names follow Natural Earth (`United States of America`, `United Kingdom`, `India`, `South Africa`...).

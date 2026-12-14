@@ -40,6 +40,14 @@ class Ctx:
             st += f"height:{b['h'] * 100:.2f}%;"
         return st + f"z-index:{b.get('z', 5)};" + b.get("style", "")
 
+    def anchor(self, name):
+        """Screen track of a 3D point exported by the scene's renderer: {fps, t0, pts[[x, y], ...]} or None."""
+        f = self.P.p("clips", f"{self.s['id']}.anchors.json")
+        if not f.exists():
+            return None
+        j = json.loads(f.read_text())
+        return dict(fps=j["fps"], t0=j["t0"], pts=j["names"][name]) if name in j["names"] else None
+
     def asset(self, name):
         if "." not in name.split("/")[-1]:  # bare name -> the file research/get saved (wreck -> wreck.jpg)
             hit = sorted(self.P.p("assets").glob(name + ".*"))
@@ -88,7 +96,8 @@ def kinetic(c, b):
     # ghost: the line sits faintly on screen before it is spoken, so the frame is never empty
     kind = b.get("enter", "ghostpop" if b.get("ghost", True) else "pop")
     c.js.append(f'S.words(tl,"#{i}","{kind}",{json.dumps(times)},0.28);')
-    return f'<div id="{i}" class="blk kinetic f-{b.get("font", "display")}" style="{c.box(b, 0.88)}">{" ".join(spans)}</div>'
+    cls = " left" if b.get("align") == "left" else ""
+    return f'<div id="{i}" class="blk kinetic{cls} f-{b.get("font", "display")} {b.get("class", "")}" style="{c.box(b, 0.88)}">{" ".join(spans)}</div>'
 
 
 def image(c, b):
@@ -380,3 +389,212 @@ def box(c, b):
 TYPES = dict(title=title, text=text, kinetic=kinetic, image=image, video=video, number=number, chart=chart, map=map_,
              quote=quote, list=list_, lowerthird=lowerthird, compare=compare, callout=callout, shape=shape, code=code,
              timeline=timeline, box=box)
+
+
+# ------------------------------------------------------------------ tech-brief blocks (flat sticker look)
+from .icons import svg as _icon
+
+
+def icon(c, b):
+    """Flat sticker icon: name (folder file laptop monitor phone cursor bolt lock star check cross warning play zip cloud chip
+    server battery wifi gear code search mail user chart globe money heart clock rocket), color, glow (dark scenes)."""
+    i = c.uid(b)
+    c.anim(f"#{i}", b, "pop", 0.4)
+    if b.get("float", True):  # idle bob so nothing is ever still
+        c.js.append(f'tl.to("#{i} .ico",{{y:-10,duration:1.1,ease:"sine.inOut",yoyo:true,repeat:{max(1, int(c.s["_dur"] / 1.1))}}},{c.s["_t0"]:.3f});')
+    return f'<div id="{i}" class="blk icon{" glow" if b.get("glow") else ""}" style="{c.box(b, 0.3)}">{_icon(b["name"], b.get("color"))}' \
+           + (f'<div class="ilab f-display">{esc(b["label"])}</div>' if b.get("label") else "") + "</div>"
+
+
+def window(c, b):
+    """App window / card: title, rows (text lines; '`code`' rows in mono, '-' = bar), kind (app | code | warn),
+    row_at: [word, ...] lands each row on its word (else rows stagger in)."""
+    i = c.uid(b)
+    t = c.anim(f"#{i}", b, "rise", 0.45)
+    rows = []
+    for k, r in enumerate(b.get("rows", [])):
+        if r == "-":
+            rows.append('<div class="wbar"><i></i></div>')
+        elif r.startswith("`"):
+            rows.append(f'<div class="wrow mono">{esc(r.strip("`"))}</div>')
+        else:
+            rows.append(f'<div class="wrow">{emph(r)}</div>')
+    if b.get("row_at"):  # each row lands on its own word
+        for k, w in enumerate(b["row_at"]):
+            c.js.append(f'tl.fromTo("#{i} .wb > :nth-child({k + 1})",{{opacity:0,x:-20}},{{opacity:1,x:0,duration:0.25}},{c.t(w, b["id"]):.3f});')
+    elif b.get("stagger", True):
+        c.js.append(f'tl.fromTo("#{i} .wrow,#{i} .wbar",{{opacity:0,x:-20}},{{opacity:1,x:0,duration:0.25,stagger:0.12}},{t + 0.25:.3f});')
+    c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 48))};}}")
+    kind = b.get("kind", "app")
+    head = {"warn": "⚠ " + b.get("title", "Warning")}.get(kind, b.get("title", ""))
+    return f'<div id="{i}" class="blk window w-{kind}" style="{c.box(b, 0.78)}"><div class="wtitle"><span class="dots"><i></i><i></i><i></i></span>{esc(head)}</div><div class="wbody wb">{"".join(rows)}</div></div>'
+
+
+def race(c, b):
+    """Speed race: items [{label, secs, color}] - bars fill in proportion to their time, timers count up, winner flagged.
+    speed: real seconds -> screen seconds (default: the slowest finishes in 2.4 s)."""
+    i = c.uid(b)
+    t = c.anim(f"#{i}", b, "fade", 0.3)
+    items = b["items"]; slow = max(x["secs"] for x in items)
+    k = b.get("speed", 2.4 / slow)
+    out = []
+    for j, x in enumerate(items):
+        d = max(0.2, x["secs"] * k)
+        col = x.get("color", "var(--accent)" if j == 0 else "var(--ink)")
+        out.append(f'<div class="rrow"><div class="rlab f-display">{esc(x["label"])}<span class="rt" id="{i}_t{j}">0.0 s</span></div>'
+                   f'<div class="rtrack"><div class="rfill" id="{i}_f{j}" style="background:{col}"></div></div>'
+                   f'<div class="rdone f-display" id="{i}_d{j}">{esc(x.get("done", "DONE"))}</div></div>')
+        c.js.append(f'tl.fromTo("#{i}_f{j}",{{scaleX:0}},{{scaleX:1,duration:{d:.2f},ease:"none"}},{t + 0.3:.3f});')
+        c.js.append(f'S.count(tl,"#{i}_t{j}",{x["secs"]},{t + 0.3:.3f},{d:.2f},{{"dec":1,"suffix":" s"}});')
+        c.js.append(f'S.enter(tl,"#{i}_d{j}","pop",{t + 0.3 + d:.3f},0.3);')
+    c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 56))};}}")
+    return f'<div id="{i}" class="blk race" style="{c.box(b, 0.84)}">{"".join(out)}</div>'
+
+
+def fly(c, b):
+    """An icon travels along a dotted arc from 'from' [x, y] to 'to' [x, y] (fractions); 'bend' lifts the arc."""
+    i = c.uid(b)
+    (x0, y0), (x1, y1) = b["from"], b["to"]
+    W, H = c.W, c.H
+    bend = b.get("bend", 0.25)
+    mx, my = (x0 + x1) / 2 * W, (y0 + y1) / 2 * H - bend * abs(x1 - x0) * W
+    p0, p1 = (x0 * W, y0 * H), (x1 * W, y1 * H)
+    pts = [((1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * mx + u * u * p1[0], (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * my + u * u * p1[1])
+           for u in [k / 24 for k in range(25)]]
+    t = c.t(b.get("at"), b["id"]); d = b.get("dur", 1.4)
+    c.js.append(f'S.draw(tl,"#{i} path",{t:.3f},{d * 0.6:.2f});')
+    kf = ",".join(f'{{x:{x - p0[0]:.1f},y:{y - p0[1]:.1f},duration:{d / 24:.3f}}}' for x, y in pts)
+    c.js.append(f'tl.fromTo("#{i}_o",{{opacity:0}},{{opacity:1,duration:0.1}},{t:.3f});tl.to("#{i}_o",{{keyframes:[{kf}],ease:"power1.inOut"}},{t:.3f});')
+    s = b.get("size", 0.12) * W
+    return (f'<div id="{i}" class="blk fly" style="left:0;top:0;width:100%;height:100%;z-index:{b.get("z", 6)}">'
+            f'<svg viewBox="0 0 {W} {H}" style="position:absolute;inset:0;width:100%;height:100%"><path d="M{p0[0]:.0f},{p0[1]:.0f} Q{mx:.0f},{my:.0f} {p1[0]:.0f},{p1[1]:.0f}" '
+            f'fill="none" stroke="var(--ink)" stroke-width="{4 * c.U:.1f}" stroke-dasharray="{3 * c.U:.0f} {12 * c.U:.0f}" stroke-linecap="round"/></svg>'
+            f'<div id="{i}_o" class="flyo" style="position:absolute;left:{p0[0] - s / 2:.0f}px;top:{p0[1] - s / 2:.0f}px;width:{s:.0f}px;opacity:0">{_icon(b.get("icon", "file"))}</div></div>')
+
+
+def cursor(c, b):
+    """Pointer glides from 'from' to 'to' [x, y] fractions and clicks (ring pulse) on its word."""
+    i = c.uid(b)
+    (x0, y0), (x1, y1) = b.get("from", [0.8, 0.9]), b["to"]
+    t = c.t(b.get("at"), b["id"]); d = b.get("dur", 0.7)
+    dx, dy = (x1 - x0) * c.W, (y1 - y0) * c.H
+    c.js.append(f'tl.fromTo("#{i}",{{opacity:0}},{{opacity:1,duration:0.15}},{t - d:.3f});')
+    c.js.append(f'tl.fromTo("#{i}",{{x:0,y:0}},{{x:{dx:.0f},y:{dy:.0f},duration:{d},ease:"power2.inOut"}},{t - d:.3f});')
+    c.js.append(f'tl.fromTo("#{i} .ring",{{scale:0.2,opacity:1}},{{scale:2.2,opacity:0,duration:0.5}},{t:.3f});tl.fromTo("#{i} .ico",{{scale:1}},{{scale:0.85,duration:0.08,yoyo:true,repeat:1}},{t:.3f});')
+    s = b.get("size", 0.09) * c.W
+    return (f'<div id="{i}" class="blk cursor" style="left:{x0 * c.W - s * 0.25:.0f}px;top:{y0 * c.H - s * 0.1:.0f}px;width:{s:.0f}px;z-index:{b.get("z", 30)}">'
+            f'<div class="ring"></div>{_icon("cursor")}</div>')
+
+
+def sticker(c, b):
+    """Tilted badge: text, color, rot."""
+    i = c.uid(b)
+    c.anim(f"#{i}", b, "slam", 0.3)
+    c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 54))};}}")
+    b.setdefault("rot", -6)
+    return f'<div id="{i}" class="blk sticker f-display" style="{c.box(b, 0.5)}background:{b.get("color", "var(--icon-yellow,#ffc533)")};width:auto">{emph(b["text"])}</div>'
+
+
+# ------------------------------------------------------------------ build-up-3d overlays (follow 3D anchors)
+def _anchor_track(c, b, i):
+    """If the block names a 3D anchor, make its element follow that point (positions exported by the 3D renderer)."""
+    if not b.get("anchor"):
+        return None
+    tr = c.anchor(b["anchor"])
+    if not tr:
+        c.P.warn.append(f"{b['id']}: anchor '{b['anchor']}' not found (render the scene's clip first)")
+        return None
+    fps, a0, pts = tr["fps"], tr["t0"], tr["pts"]
+    step = 2
+    kf = ",".join(f'{{left:"{p[0]:.1f}px",top:"{p[1]:.1f}px",duration:{step / fps:.4f}}}' for p in pts[::step])
+    c.js.append(f'tl.set("#{i}",{{left:"{pts[0][0]:.1f}px",top:"{pts[0][1]:.1f}px"}},{a0:.3f});tl.to("#{i}",{{keyframes:[{kf}],ease:"none"}},{a0:.3f});')
+    return pts[0]
+
+
+def label(c, b):
+    """Callout with a leader line: text, anchor (3D point) or x, y; dx, dy = where the text sits relative to the point (px at 1080)."""
+    i = c.uid(b)
+    dx, dy = b.get("dx", 140) * c.U, b.get("dy", -110) * c.U
+    c.anim(f"#{i}", b, "pop", 0.3)
+    c.js.append(f'S.draw(tl,"#{i} line",{c.t(b.get("at"), b["id"]):.3f},0.3);')
+    _anchor_track(c, b, i)
+    x, y = b.get("x", 0.5) * c.W, b.get("y", 0.5) * c.H
+    c.css.append(f"#{i} .ltext{{font-size:{c.px(b.get('size', 60))};}}")
+    side = "left" if dx >= 0 else "right"
+    return (f'<div id="{i}" class="blk label3d" style="left:{x:.0f}px;top:{y:.0f}px;z-index:{b.get("z", 20)}">'
+            f'<svg class="lline" style="overflow:visible;position:absolute;left:0;top:0" width="1" height="1"><line x1="0" y1="0" x2="{dx:.0f}" y2="{dy:.0f}"/></svg>'
+            f'<div class="ldot"></div><div class="ltext f-display" style="left:{dx:.0f}px;top:{dy:.0f}px;transform:translate({"0" if side == "left" else "-100%"},-50%)">{emph(b["text"])}</div></div>')
+
+
+def checklist(c, b):
+    """Parts built so far: items [{text, at}] - an item with at '+0' is already done when the scene starts."""
+    i = c.uid(b)
+    c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 46))};}}")
+    lis = []
+    for k, it in enumerate(b["items"]):
+        it = it if isinstance(it, dict) else {"text": it}
+        t = c.t(it.get("at", "+0"), f"{b['id']}.{k}")
+        c.js.append(f'S.enter(tl,"#{i}_{k}","slide-l",{t:.3f},0.35);tl.fromTo("#{i}_{k} .tick",{{scale:0}},{{scale:1,duration:0.3,ease:"back.out(3)"}},{t + 0.15:.3f});')
+        lis.append(f'<div class="citem" id="{i}_{k}"><span class="tick"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#062" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{esc(it["text"])}</div>')
+    b.setdefault("x", 0.06); b.setdefault("y", 0.3)  # below the bubbly captions (0.22)
+    return f'<div id="{i}" class="blk checklist f-display" style="left:{b["x"] * 100:.1f}%;top:{b["y"] * 100:.1f}%;z-index:{b.get("z", 25)}">{"".join(lis)}</div>'
+
+
+def gauge(c, b):
+    """Round dial: value, max, unit, label; needle sweeps and number counts on 'at'. anchor/x/y place it."""
+    i = c.uid(b)
+    t = c.anim(f"#{i}", b, "pop", 0.35)
+    v, mx = float(b["value"]), float(b.get("max", b["value"] * 1.25))
+    ang = -120 + 240 * min(1, v / mx)
+    c.js.append(f'tl.fromTo("#{i} .needle",{{attr:{{transform:"rotate(-120 100 100)"}}}},{{attr:{{transform:"rotate({ang:.1f} 100 100)"}},duration:{b.get("count", 1.0)},ease:"power2.out"}},{t + 0.1:.3f});')
+    c.js.append(f'S.count(tl,"#{i} .gv",{v},{t + 0.1:.3f},{b.get("count", 1.0)},{{"dec":{b.get("dec", 0)},"comma":true}});')
+    ticks = "".join(f'<line x1="100" y1="22" x2="100" y2="34" transform="rotate({-120 + 24 * k} 100 100)"/>' for k in range(11))
+    _anchor_track(c, b, i)
+    return (f'<div id="{i}" class="blk gauge" style="{c.box(b, 0.3)}"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" class="gface"/>'
+            f'<path d="M37.6 136 A72 72 0 1 1 162.4 136" class="garc"/>{ticks}<line class="needle" x1="100" y1="100" x2="100" y2="36" transform="rotate(-120 100 100)"/><circle cx="100" cy="100" r="9" class="hub"/></svg>'
+            f'<div class="gv f-display">0</div><div class="gu f-body">{esc(b.get("unit", ""))}</div></div>')
+
+
+def readout(c, b):
+    """LCD-style number box (e.g. a scale reading): value ('0.6 lb'), label; counts to the value on 'at'."""
+    i = c.uid(b)
+    t = c.anim(f"#{i}", b, "pop", 0.3)
+    val = str(b["value"]); m = re.search(r"-?[\d,]*\.?\d+", val)
+    if m:
+        num = float(m.group().replace(",", "")); dec = len(m.group().split(".")[1]) if "." in m.group() else 0
+        c.js.append(f'S.count(tl,"#{i} .rv",{num},{t + 0.1:.3f},{b.get("count", 0.8)},{json.dumps(dict(dec=dec, prefix=val[:m.start()], suffix=val[m.end():]))});')
+    _anchor_track(c, b, i)
+    c.css.append(f"#{i} .rv{{font-size:{c.px(b.get('size', 64))};}}")
+    return f'<div id="{i}" class="blk readout" style="{c.box(b, 0.36)}"><div class="rv f-mono">{esc(val)}</div>' + \
+           (f'<div class="rl f-body">{esc(b["label"])}</div>' if b.get("label") else "") + "</div>"
+
+
+def force(c, b):
+    """Force arrow: dir up|down|left|right, length (px at 1080), color, label; 'to': [{at, length}] grows/shrinks it later."""
+    i = c.uid(b)
+    t = c.anim(f"#{i}", b, "fade", 0.2)
+    L = b.get("length", 240) * c.U
+    rot = {"up": 0, "right": 90, "down": 180, "left": 270}[b.get("dir", "up")]
+    c.js.append(f'tl.fromTo("#{i} .shaft",{{height:0}},{{height:{L:.0f},duration:0.45,ease:"power2.out"}},{t:.3f});')
+    for k, ch in enumerate(b.get("to", [])):
+        c.js.append(f'tl.to("#{i} .shaft",{{height:{ch["length"] * c.U:.0f},duration:0.5,ease:"power2.inOut"}},{c.t(ch.get("at"), b["id"] + f".to{k}"):.3f});')
+    _anchor_track(c, b, i)
+    col = b.get("color", "var(--marker)")
+    x, y = b.get("x", 0.5) * c.W, b.get("y", 0.5) * c.H
+    return (f'<div id="{i}" class="blk force" style="left:{x:.0f}px;top:{y:.0f}px;z-index:{b.get("z", 18)}"><div class="frot" style="transform:rotate({rot}deg)">'
+            f'<div class="shaft" style="background:{col}"><div class="head" style="border-bottom-color:{col}"></div></div></div>'
+            + (f'<div class="flab f-display" style="color:{col}">{esc(b["label"])}</div>' if b.get("label") else "") + "</div>")
+
+
+def mark(c, b):
+    """Big check or cross that pops on its word: kind check|cross, anchor or x/y."""
+    i = c.uid(b)
+    c.anim(f"#{i}", b, "pop", 0.3)
+    _anchor_track(c, b, i)
+    s = b.get("size", 0.16) * c.W
+    x, y = b.get("x", 0.5) * c.W, b.get("y", 0.5) * c.H
+    return f'<div id="{i}" class="blk mark" style="left:{x:.0f}px;top:{y:.0f}px;width:{s:.0f}px;margin:{-s / 2:.0f}px 0 0 {-s / 2:.0f}px;z-index:{b.get("z", 22)}">{_icon(b.get("kind", "check"))}</div>'
+
+
+TYPES.update(icon=icon, window=window, race=race, fly=fly, cursor=cursor, sticker=sticker, label=label, checklist=checklist,
+             gauge=gauge, readout=readout, force=force, mark=mark)

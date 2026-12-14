@@ -1,0 +1,378 @@
+{
+ "title": "Why tiny files copy so slowly",
+ "pipeline": "tech-brief",
+ "profile": "shorts",
+ "language": "en",
+ "style": "flat-paper",
+ "script": [
+  "Copying ten thousand tiny files is painfully slow.",
+  "Even when they add up to the same size as one big file.",
+  "Copy one big file, and it's done in seconds. Copy ten thousand small ones, and it can take ten times longer.",
+  "So, why? Every file costs extra work.",
+  "The computer has to find it, open it, write its name and details, and close it.",
+  "For one file, that's nothing. Ten thousand times, it adds up.",
+  "The fix? Zip them into one file first, then copy that.",
+  "Or use a copy tool that moves many files at once.",
+  "So, will you zip before you copy next time?"
+ ],
+ "captions": {
+  "style": "build"
+ },
+ "voice": {
+  "engine": "kokoro",
+  "voice": "am_michael"
+ },
+ "music": {
+  "source": "stable-audio",
+  "base": "punchy minimal tech news beat, tight drums, plucky synth bass",
+  "bpm": 110,
+  "key": "A minor",
+  "used": "stable-audio-3-onnx-q4"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "line": 0,
+   "mood": "tense",
+   "caption": "off",
+   "bg": {
+    "color": "#0d0c0b",
+    "glow": true,
+    "texture": "grain"
+   },
+   "blocks": [
+    {
+     "type": "icon",
+     "name": "folder",
+     "y": 0.36,
+     "w": 0.42,
+     "glow": true,
+     "at": "+0",
+     "enter": "none"
+    },
+    {
+     "type": "icon",
+     "name": "bolt",
+     "x": 0.66,
+     "y": 0.3,
+     "w": 0.16,
+     "at": "tiny",
+     "enter": "slam"
+    },
+    {
+     "type": "title",
+     "text": "TINY FILES",
+     "class": "condensed",
+     "color": "#ffffff",
+     "y": 0.62,
+     "size": 170,
+     "at": "+0",
+     "enter": "none"
+    },
+    {
+     "type": "text",
+     "text": "are painfully slow.",
+     "font": "italic",
+     "color": "var(--accent)",
+     "y": 0.71,
+     "size": 84,
+     "at": "painfully",
+     "enter": "rise"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "line": 1,
+   "mood": "curious",
+   "blocks": [
+    {
+     "type": "icon",
+     "name": "folder",
+     "x": 0.28,
+     "y": 0.42,
+     "w": 0.3,
+     "label": "10,000 files",
+     "at": "same"
+    },
+    {
+     "type": "icon",
+     "name": "file",
+     "x": 0.72,
+     "y": 0.42,
+     "w": 0.3,
+     "label": "1 file",
+     "at": "big"
+    },
+    {
+     "type": "title",
+     "text": "=",
+     "class": "condensed",
+     "y": 0.42,
+     "size": 160,
+     "at": "same"
+    },
+    {
+     "type": "sticker",
+     "text": "Same size",
+     "y": 0.66,
+     "at": "size",
+     "rot": -5
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "line": 2,
+   "mood": "dramatic",
+   "blocks": [
+    {
+     "type": "race",
+     "y": 0.42,
+     "speed": 0.13,
+     "at": "Copy",
+     "items": [
+      {
+       "label": "1 big file",
+       "secs": 4,
+       "color": "#121212"
+      },
+      {
+       "label": "10,000 small files",
+       "secs": 40,
+       "color": "var(--accent)"
+      }
+     ]
+    },
+    {
+     "type": "title",
+     "text": "10\u00d7 SLOWER",
+     "class": "condensed halftone",
+     "y": 0.7,
+     "size": 190,
+     "at": "longer",
+     "enter": "slam"
+    },
+    {
+     "type": "sticker",
+     "text": "example times",
+     "x": 0.5,
+     "y": 0.585,
+     "size": 36,
+     "rot": 4,
+     "at": "+0.6",
+     "color": "#ffffff"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "line": 3,
+   "mood": "curious",
+   "blocks": [
+    {
+     "type": "title",
+     "text": "WHY?",
+     "class": "condensed halftone",
+     "y": 0.42,
+     "size": 300,
+     "at": "why",
+     "enter": "slam"
+    },
+    {
+     "type": "icon",
+     "name": "gear",
+     "x": 0.5,
+     "y": 0.72,
+     "w": 0.26,
+     "label": "extra work",
+     "at": "work"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "line": 4,
+   "mood": "curious",
+   "blocks": [
+    {
+     "type": "window",
+     "title": "For every single file",
+     "y": 0.46,
+     "w": 0.82,
+     "size": 56,
+     "at": "computer",
+     "rows": [
+      "1. Find it",
+      "2. Open it",
+      "3. Write its *name* and *details*",
+      "4. Close it"
+     ],
+     "row_at": [
+      "find",
+      "open",
+      "write",
+      "close"
+     ]
+    },
+    {
+     "type": "cursor",
+     "from": [
+      0.85,
+      0.85
+     ],
+     "to": [
+      0.3,
+      0.6
+     ],
+     "at": "close"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "line": 5,
+   "mood": "tense",
+   "blocks": [
+    {
+     "type": "icon",
+     "name": "file",
+     "x": 0.5,
+     "y": 0.34,
+     "w": 0.22,
+     "label": "1 file = tiny cost",
+     "at": "one"
+    },
+    {
+     "type": "title",
+     "text": "\u00d7 10,000",
+     "class": "condensed halftone",
+     "y": 0.66,
+     "size": 230,
+     "at": "Ten",
+     "enter": "slam"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "line": 6,
+   "mood": "hopeful",
+   "blocks": [
+    {
+     "type": "sticker",
+     "text": "The fix",
+     "y": 0.27,
+     "at": "fix",
+     "rot": -4
+    },
+    {
+     "type": "icon",
+     "name": "zip",
+     "x": 0.5,
+     "y": 0.43,
+     "w": 0.26,
+     "label": "1 zip",
+     "at": "zip"
+    },
+    {
+     "type": "icon",
+     "name": "laptop",
+     "x": 0.2,
+     "y": 0.72,
+     "w": 0.26,
+     "at": "zip"
+    },
+    {
+     "type": "icon",
+     "name": "monitor",
+     "x": 0.8,
+     "y": 0.72,
+     "w": 0.26,
+     "at": "zip"
+    },
+    {
+     "type": "fly",
+     "icon": "zip",
+     "from": [
+      0.2,
+      0.68
+     ],
+     "to": [
+      0.8,
+      0.68
+     ],
+     "bend": 0.3,
+     "size": 0.12,
+     "at": "copy",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "line": 7,
+   "mood": "hopeful",
+   "blocks": [
+    {
+     "type": "window",
+     "kind": "code",
+     "title": "Terminal",
+     "y": 0.42,
+     "w": 0.86,
+     "size": 44,
+     "at": "tool",
+     "rows": [
+      "`robocopy src dst /E /MT:16`",
+      "`> copying 16 files at a time`"
+     ],
+     "row_at": [
+      "tool",
+      "many"
+     ]
+    },
+    {
+     "type": "title",
+     "text": "16 AT ONCE",
+     "class": "condensed halftone",
+     "y": 0.68,
+     "size": 170,
+     "at": "once",
+     "enter": "slam"
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "line": 8,
+   "mood": "playful",
+   "blocks": [
+    {
+     "type": "icon",
+     "name": "zip",
+     "x": 0.5,
+     "y": 0.38,
+     "w": 0.32,
+     "at": "zip"
+    },
+    {
+     "type": "title",
+     "text": "ZIP FIRST?",
+     "class": "condensed halftone",
+     "y": 0.62,
+     "size": 200,
+     "at": "zip",
+     "enter": "slam"
+    },
+    {
+     "type": "sticker",
+     "text": "Tell us below",
+     "y": 0.76,
+     "at": "next",
+     "rot": 3,
+     "size": 40
+    }
+   ]
+  }
+ ]
+}

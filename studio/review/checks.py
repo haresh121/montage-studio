@@ -31,6 +31,16 @@ def _events(P, s):
             for x in b.get(k, []) or []:
                 if isinstance(x, dict) and x.get("at"):
                     ev.append(P.when(x["at"], s["_t0"], s["_t1"], "sub"))
+        if b["type"] == "race":  # bars fill and timers count until the slowest finishes
+            slow = max(x["secs"] for x in b["items"]); d = slow * b.get("speed", 2.4 / slow)
+            ev += [t + 0.3 + d * k / 4 for k in range(1, 5)]
+        if b["type"] in ("fly", "cursor", "gauge", "readout"):
+            ev.append(t + b.get("dur", b.get("count", 0.8)))
+        if b["type"] == "icon" and b.get("float", True):  # icons bob the whole time they are on screen
+            ev += [t + 1.1 * k for k in range(1, int((s["_t1"] - t) / 1.1) + 1)]
+        for k in ("row_at", "to"):
+            for x in b.get(k, []) or []:
+                ev.append(P.when(x["at"] if isinstance(x, dict) else x, s["_t0"], s["_t1"], "sub"))
         for at in b.get("ats", []) or []:
             if at:
                 ev.append(P.when(at, s["_t0"], s["_t1"], "sub"))
@@ -55,7 +65,9 @@ def lint(proj):
             P.warn.append(f"scene {s['id']} lasts {s['_dur']:.1f}s - split it or move the camera")
         if r != "html" and not P.p(s.get("clip") or f"clips/{s['id']}.mp4").exists():
             P.warn.append(f"scene {s['id']}: clip not rendered yet (studio clips)")
-        if P.h > P.w and s.get("caption", "bottom") == "bottom" and P.d.get("captions", {}).get("style") != "off":
+        cst = P.d.get("captions", {}).get("style") or (HF.style(P.d.get("style", "editorial-dark")).get("captions"))
+        zdef = {"build": "head", "bubbly": "top"}.get(cst, "bottom")
+        if P.h > P.w and s.get("caption", zdef) == "bottom" and cst != "off":
             low = [b.get("id", b["type"]) for b in s.get("blocks", []) if b["type"] not in ("map", "video", "box") and b.get("y", 0.5) > 0.6]
             if low:
                 P.warn.append(f"scene {s['id']}: {', '.join(low)} sit low (y > 0.6) where captions go - move up or set caption top/off")
@@ -119,11 +131,16 @@ def review(proj):
     try:
         j = json.loads(r.stdout[r.stdout.index("{"):])
         errs, warns = [], []
+        cuts = [s["_t0"] for s in P.d["scenes"][1:]]
+        moving = 0
         for sec in ("lint", "runtime", "layout", "contrast", "craft", "audio", "motion"):
             for x in (j.get(sec) or {}).get("findings", []):
+                tt = x.get("time")
+                if sec == "layout" and isinstance(tt, (int, float)) and any(c <= tt <= c + 0.6 for c in cuts):
+                    moving += 1; continue  # two scenes overlap only while the transition moves them: not a layout bug
                 (errs if x.get("severity") == "error" else warns).append((sec, x))
         rep.append(f"- {'OK ' if not errs else 'FIX'} HyperFrames check: {len(errs)} errors, {len(warns)} warnings "
-                   f"(layout/overlap, contrast, reading time, lint)")
+                   f"(layout/overlap, contrast, reading time, lint)" + (f"; {moving} overlaps during transitions ignored" if moving else ""))
         for sec, x in errs[:6] + [w for w in warns if w[0] in ("contrast", "craft") or "overlap" in w[1].get("code", "")][:8]:
             where = f" at {x['time']:.1f}s" if isinstance(x.get("time"), (int, float)) else ""
             what = f" \"{x['text'][:40]}\"" if x.get("text") else ""

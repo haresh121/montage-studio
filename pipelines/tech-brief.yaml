@@ -1,0 +1,53 @@
+summary: Flat paper tech news Short (The Diff style) - the narration types itself out at the top-left, huge orange halftone words, sticker icons, app windows, speed races, files flying between devices
+best_for:
+- tech news (a new tool, app, repo, chip, feature)
+- this vs that (speed, price, size)
+- how a piece of software works
+- tips and fixes
+- myth vs fact about tech
+styles:
+- flat-paper
+renderers:
+- html
+- screen (optional real page capture inside a window block)
+blocks:
+- kinetic (align left)
+- title (class "condensed halftone" for the headline words)
+- text (font italic for the orange serif accent line)
+- icon (folder file laptop monitor phone cursor bolt lock star check cross warning play zip cloud chip server battery wifi gear code search mail user chart globe money heart clock rocket)
+- window (app / code / warn cards, rows land on words with row_at)
+- race (progress-bar race with timers)
+- fly (an icon travels along a dotted arc between two icons)
+- cursor (glides and clicks on its word)
+- sticker
+- number
+- compare
+captions: build (the full sentence builds word by word at the top-left; one sentence per card)
+craft:
+- Open dark - a glowing hero icon plus the hook in big white condensed type and an orange serif italic tail; everything already on screen at frame 0. Captions off in that scene.
+- Then switch to the light paper ground for the rest; the narration sentence builds at the top-left and is the only caption.
+- One headline word or number per beat, huge, orange, halftone ("6,700 STARS", "RUST", "FREE.").
+- Every noun gets a flat sticker icon on its word; icons bob so the frame never freezes.
+- Show comparisons as a race with real timers; label example numbers as examples.
+- Show steps as an app window whose rows land on their words (row_at).
+- Movement between devices = fly along a dotted arc. Clicks = cursor.
+- A heads-up or catch gets a yellow warn window or a sticker.
+- End on a direct question to the viewer ("would you swap?").
+- Facts, numbers and names need a source in the fact sheet; no real logos - use the icon set.
+stages:
+- research
+- proposal
+- script
+- scene_plan
+- assets
+- voice
+- music
+- style_frames
+- render
+- review
+gates:
+- proposal
+- script
+- scene_plan (with music_plan.json)
+- style_frames
+- final

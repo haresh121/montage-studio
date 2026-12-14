@@ -1,0 +1,390 @@
+{
+ "title": "Leaf blower to hovercraft",
+ "pipeline": "build-up-3d",
+ "profile": "shorts",
+ "language": "en",
+ "style": "toy-room",
+ "script": [
+  "A leaf blower pushes a lot of air. So if you point it at the floor, would it float?",
+  "No. The air rushes away in every direction, and its push is less than its weight.",
+  "First, put a wide board on top, so the air gets trapped underneath.",
+  "Now it lifts a little, but the air leaks out around the edges.",
+  "So we wrap a rubber skirt around the board. This is the air cushion.",
+  "It hovers just above the floor, but it can't move forward.",
+  "Add a second fan at the back, blowing backwards. This is the thrust fan.",
+  "Last, a rudder behind the fan steers it left and right.",
+  "Congratulations, you just built a hovercraft. Which machine should we build next?"
+ ],
+ "captions": {
+  "style": "bubbly"
+ },
+ "voice": {
+  "engine": "kokoro",
+  "voice": "am_michael"
+ },
+ "music": {
+  "source": "stable-audio",
+  "base": "playful curious science show music, pizzicato strings, light marimba, soft drums",
+  "bpm": 100,
+  "key": "F major",
+  "used": "stable-audio-3-onnx-q4"
+ },
+ "cues": {
+  "board": "board",
+  "lifts": "lifts",
+  "skirt": "skirt",
+  "hovers": "hovers",
+  "second": "second",
+  "thrust": "thrust",
+  "rudder": "rudder",
+  "left": "left",
+  "congrats": "Congratulations"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "line": 0,
+   "mood": "curious",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "sticker",
+     "text": "Imagination only",
+     "x": 0.78,
+     "y": 0.06,
+     "size": 30,
+     "rot": 0,
+     "color": "#ffffff",
+     "at": "+0",
+     "enter": "none"
+    },
+    {
+     "type": "label",
+     "text": "Leaf blower",
+     "anchor": "top",
+     "dx": 120,
+     "dy": -120,
+     "at": "+0",
+     "enter": "none"
+    },
+    {
+     "type": "label",
+     "text": "Air",
+     "anchor": "tip",
+     "dx": -160,
+     "dy": 40,
+     "at": "floor"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "line": 1,
+   "mood": "tense",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "mark",
+     "kind": "cross",
+     "x": 0.8,
+     "y": 0.4,
+     "size": 0.2,
+     "at": "No"
+    },
+    {
+     "type": "force",
+     "dir": "up",
+     "label": "Push",
+     "anchor": "top",
+     "length": 150,
+     "color": "#3d8bff",
+     "at": "push"
+    },
+    {
+     "type": "force",
+     "dir": "down",
+     "label": "Weight",
+     "anchor": "tip",
+     "length": 300,
+     "color": "#ff4a3d",
+     "at": "weight"
+    },
+    {
+     "type": "title",
+     "text": "Push < Weight",
+     "font": "display",
+     "color": "#ffffff",
+     "y": 0.86,
+     "size": 80,
+     "at": "less",
+     "enter": "pop"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "line": 2,
+   "mood": "hopeful",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board",
+       "at": "board"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Board",
+     "anchor": "edge",
+     "dx": 110,
+     "dy": 130,
+     "at": "board"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "line": 3,
+   "mood": "curious",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Air leaks out",
+     "anchor": "edge",
+     "dx": 60,
+     "dy": 160,
+     "at": "leaks"
+    },
+    {
+     "type": "mark",
+     "kind": "cross",
+     "x": 0.8,
+     "y": 0.42,
+     "size": 0.14,
+     "at": "edges"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "line": 4,
+   "mood": "hopeful",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      },
+      {
+       "text": "Skirt",
+       "at": "skirt"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Rubber skirt",
+     "anchor": "skirt",
+     "dx": 110,
+     "dy": 170,
+     "at": "skirt"
+    },
+    {
+     "type": "title",
+     "text": "Air cushion",
+     "font": "display",
+     "color": "#7fd3ff",
+     "y": 0.86,
+     "size": 84,
+     "at": "cushion",
+     "enter": "pop"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "line": 5,
+   "mood": "playful",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      },
+      {
+       "text": "Skirt"
+      }
+     ]
+    },
+    {
+     "type": "readout",
+     "value": "\u2248 2 cm",
+     "label": "gap under the skirt",
+     "x": 0.74,
+     "y": 0.42,
+     "size": 60,
+     "at": "hovers"
+    },
+    {
+     "type": "mark",
+     "kind": "check",
+     "x": 0.26,
+     "y": 0.42,
+     "size": 0.13,
+     "at": "hovers"
+    },
+    {
+     "type": "mark",
+     "kind": "cross",
+     "x": 0.5,
+     "y": 0.86,
+     "size": 0.13,
+     "at": "forward"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "line": 6,
+   "mood": "upbeat",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      },
+      {
+       "text": "Skirt"
+      },
+      {
+       "text": "Thrust fan",
+       "at": "second"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Thrust fan",
+     "anchor": "fan",
+     "dx": -170,
+     "dy": -150,
+     "at": "thrust"
+    },
+    {
+     "type": "gauge",
+     "value": 100,
+     "max": 100,
+     "unit": "% power",
+     "x": 0.8,
+     "y": 0.86,
+     "w": 0.28,
+     "at": "backwards"
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "line": 7,
+   "mood": "upbeat",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      },
+      {
+       "text": "Skirt"
+      },
+      {
+       "text": "Thrust fan"
+      },
+      {
+       "text": "Rudder",
+       "at": "rudder"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Rudder",
+     "anchor": "rudder",
+     "dx": -150,
+     "dy": -120,
+     "at": "rudder"
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "line": 8,
+   "mood": "triumphant",
+   "renderer": "threejs",
+   "script": "scenes/build.js",
+   "blocks": [
+    {
+     "type": "checklist",
+     "items": [
+      {
+       "text": "Board"
+      },
+      {
+       "text": "Skirt"
+      },
+      {
+       "text": "Thrust fan"
+      },
+      {
+       "text": "Rudder"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "Hovercraft!",
+     "anchor": "top",
+     "dx": 100,
+     "dy": -150,
+     "at": "hovercraft",
+     "size": 72
+    },
+    {
+     "type": "sticker",
+     "text": "Comment below",
+     "y": 0.88,
+     "at": "next",
+     "rot": -3,
+     "size": 50
+    }
+   ]
+  }
+ ]
+}

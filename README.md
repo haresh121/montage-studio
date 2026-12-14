@@ -38,9 +38,10 @@ studio render myvid && studio review myvid && studio thumb myvid "*WHY* THE SKY 
 ## What's inside
 - `studio/` - CLI and engine: timeline (`project.py`), audio (Maya 2 voice + cloning, word timing, scene-aware score,
   mix to -14 LUFS), research (Wikimedia, Openverse, Library of Congress, NASA, Chronicling America, Pexels, Pixabay,
-  CC music, AI cut-outs, credits), compose (HyperFrames page, 17 block types, 10 caption styles, maps without GIS),
+  CC music, AI cut-outs, credits), compose (HyperFrames page, 29 block types, 12 caption styles, 30 flat icons, maps without GIS),
   render (Blender, three.js, Manim, footage with face tracking, Playwright screen capture), review.
-- `pipelines/` - 19 pipelines; `styles/` - 8 looks; `engines/` - whole-video formats (Vox editorial, infinite zoom,
+- `pipelines/` - 21 pipelines (incl. tech-brief: flat paper tech news; build-up-3d: fix one problem at a time in a
+  3D toy room); `styles/` - 10 looks; `engines/` - whole-video formats (Vox editorial, infinite zoom,
   tabletop miniature, stickman & animated figurines, case-file, Boris 3D with 15 styles); `fonts/` (incl. Noto Sans for
   9 Indian scripts); `data/maps/` (Natural Earth via world-atlas).
 
