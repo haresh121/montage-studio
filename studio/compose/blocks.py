@@ -122,7 +122,7 @@ def video(c, b):
     t0 = c.s["_t0"] - 0.6
     c.anim(f"#{i}", b, "fade", 0.4)
     return (f'<div id="{i}" class="blk image frame-{b.get("frame", "none")}" style="{c.box(b, 1.0)}">'
-            f'<div class="imwrap fixedh" style="height:{b.get("h", 1) * 100:.0f}%"><video class="clip" muted src="{src}" data-start="{max(0, t0):.3f}" '
+            f'<div class="imwrap fixedh" style="height:{b.get("h", 1) * 100:.0f}%"><video id="{i}_v" class="clip" muted src="{src}" data-start="{max(0, t0):.3f}" '
             f'data-duration="{c.s["_dur"] + 1.2:.3f}" data-media-start="{b.get("from", 0)}" style="object-fit:{b.get("fit", "cover")}"></video></div></div>')
 
 

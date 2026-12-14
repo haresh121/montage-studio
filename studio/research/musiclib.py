@@ -1,5 +1,5 @@
 """Free music from Openverse (Jamendo, ccMixter, Freesound, Wikimedia...): CC0 / CC BY / CC BY-SA only, credited."""
-import json, re, urllib.parse, urllib.request
+import json, re, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 UA = "montage-studio/1.0 (personal video tool)"
@@ -9,7 +9,6 @@ OK = {"cc0", "by", "by-sa", "pdm"}  # commercial-safe; NC/ND left out
 def search_music(q, min_secs=30, n=20):
     url = (f"https://api.openverse.org/v1/audio/?q={urllib.parse.quote(q)}&category=music&license_type=commercial"
            f"&page_size={n}&length=medium,long")
-    import time, urllib.error
     for k in range(4):  # Openverse rate-limits anonymous use: wait and retry politely
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=40) as r:

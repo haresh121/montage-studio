@@ -63,7 +63,7 @@ def bg_html(c, s, st):
         if bg.get("kenburns", True):
             c.js.append(f'S.kenburns(tl,"#{i} .full",[1.05,0,0],[1.15,-2,-2],{s["_t0"] - 0.6:.3f},{s["_t1"] + 0.6:.3f});')
     elif bg.get("video"):
-        inner = (f'<video class="clip layer full" muted src="{c.asset(bg["video"])}" data-start="{max(0, s["_t0"] - 0.6):.3f}" '
+        inner = (f'<video id="bgv_{s["id"]}" class="clip layer full" muted src="{c.asset(bg["video"])}" data-start="{max(0, s["_t0"] - 0.6):.3f}" '
                  f'data-duration="{s["_dur"] + 1.2:.3f}" data-media-start="{bg.get("from", 0)}"></video>')
     color = bg.get("color", "var(--bg)")
     grad = f"background:linear-gradient(160deg,{bg['gradient'][0]},{bg['gradient'][1]});" if bg.get("gradient") else f"background:{color};"
@@ -105,7 +105,7 @@ def build(proj):
         if s.get("renderer", "html") != "html":  # pre-rendered clip (Blender, three.js, engines, Manim, footage)
             clip = s.get("clip") or f"clips/{s['id']}.mp4"
             assets.add("__clip__" + clip)
-            inner += (f'<video class="clip layer full" muted src="{clip}" data-start="{a:.3f}" data-duration="{z - a:.3f}" '
+            inner += (f'<video id="v_{s["id"]}" class="clip layer full" muted src="{clip}" data-start="{a:.3f}" data-duration="{z - a:.3f}" '
                       f'data-media-start="{s.get("clip_from", 0)}"></video>')
         cam = s.get("cam") or {"from": [0, 0, 1.0], "to": [0, 0, 1.06]}
         blk_html = []
@@ -115,7 +115,9 @@ def build(proj):
                 P.warn.append(f"scene {s['id']}: unknown block type {b['type']}"); continue
             blk_html.append(fnc(c, b))
         js.append(f'S.camera(tl,"#cam_{s["id"]}",{json.dumps(cam["from"])},{json.dumps(cam["to"])},{a:.3f},{z:.3f});')
-        body.append(f'<div class="clip scene" id="sc_{s["id"]}" data-start="{a:.3f}" data-duration="{z - a:.3f}" style="z-index:{10 + k}">'
+        # wrapper is untimed (HyperFrames rule: a timed <video> must not sit inside a timed element); GSAP shows/hides it
+        js.append(f'tl.set("#sc_{s["id"]}",{{autoAlpha:0}},0);tl.set("#sc_{s["id"]}",{{autoAlpha:1}},{a:.3f});tl.set("#sc_{s["id"]}",{{autoAlpha:0}},{z:.3f});')
+        body.append(f'<div class="scene" id="sc_{s["id"]}" style="z-index:{10 + k};visibility:hidden">'
                     f'{inner}<div class="cam" id="cam_{s["id"]}">{"".join(blk_html)}</div>'
                     f'<div class="overlay tex-{(s.get("bg") or {}).get("texture", st.get("texture", "none"))}"></div></div>')
         if k:
@@ -155,7 +157,7 @@ def build(proj):
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 #root{{position:relative;width:{P.w}px;height:{P.h}px;overflow:hidden;color:var(--ink);font-family:var(--font-body),var(--font-indic)}}
-.clip{{position:absolute;inset:0}} .scene{{overflow:hidden}} .cam{{position:absolute;inset:0}}
+.clip{{position:absolute;inset:0}} .scene{{position:absolute;inset:0;overflow:hidden}} .cam{{position:absolute;inset:0}}
 .bg{{position:absolute;inset:0;overflow:hidden}} .layer{{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover}}
 .bg .layer.l0,.bg .layer.l1,.bg .layer.l2{{filter:grayscale(1) contrast(.72) brightness(.46);opacity:.9}}
 .bg .layer.l1{{mix-blend-mode:screen;opacity:.35}} .bg .layer.l2{{mix-blend-mode:lighten;opacity:.25}}
