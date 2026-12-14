@@ -1,0 +1,2 @@
+Playfair Display, Inter, Libre Caslon Text, Anton, Archivo Black, DM Serif Display, Fredoka, Montserrat, Space Mono: SIL Open Font License 1.1.
+Special Elite, Permanent Marker: Apache License 2.0. All from github.com/google/fonts.

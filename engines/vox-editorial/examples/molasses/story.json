@@ -1,0 +1,771 @@
+{
+ "title": "The day Boston drowned in molasses",
+ "look": "desk",
+ "accent": "#f2c200",
+ "marker": "#d3262b",
+ "subs": "low",
+ "script": [
+  "On January fifteenth, nineteen nineteen, a wave hit Boston that sounds like a joke.",
+  "It was made of molasses.",
+  "Two point three million gallons burst out of a fifty foot steel tank in the North End.",
+  "The wave stood twenty five feet tall, and moved at thirty five miles an hour.",
+  "It tore a firehouse off its foundation, and buckled the elevated railway.",
+  "Twenty one people died. A hundred and fifty were hurt.",
+  "But the tank had been warning everyone for years.",
+  "It leaked so badly, the company painted it brown to hide the leaks.",
+  "It was never properly tested, and the steel was half as thick as it should have been.",
+  "The company blamed anarchists. After three years of hearings, a court blamed the company.",
+  "That case helped push engineers to sign off on what they build. So the next time someone says slow as molasses, remember Boston."
+ ],
+ "shots": [
+  {
+   "id": "open",
+   "line": 0,
+   "out": "slide",
+   "cam": [
+    {
+     "x": 540,
+     "y": 900,
+     "z": 1.0
+    },
+    {
+     "x": 540,
+     "y": 980,
+     "z": 1.1
+    }
+   ],
+   "items": [
+    {
+     "id": "strip",
+     "type": "photo",
+     "src": "wreck",
+     "frame": "torn",
+     "x": 540,
+     "y": 500,
+     "w": 1000,
+     "rot": -2,
+     "at": "+0.0",
+     "enter": "slide-l",
+     "crop": [
+      0,
+      0.22,
+      1,
+      0.66
+     ]
+    },
+    {
+     "id": "splat1",
+     "type": "splat",
+     "x": 860,
+     "y": 400,
+     "w": 260,
+     "at": "+0.3"
+    },
+    {
+     "id": "date",
+     "type": "date",
+     "big": "1919",
+     "small": "January 15th",
+     "x": 450,
+     "y": 830,
+     "size": 230,
+     "at": "January"
+    },
+    {
+     "id": "ttl",
+     "type": "title",
+     "text": "The Molasses Flood",
+     "font": "serif",
+     "size": 80,
+     "color": "#2346c8",
+     "x": 540,
+     "y": 1100,
+     "at": "wave",
+     "enter": "wipe"
+    },
+    {
+     "id": "bos",
+     "type": "tag",
+     "text": "BOSTON",
+     "style": "black",
+     "x": 780,
+     "y": 1240,
+     "rot": 3,
+     "at": "Boston"
+    },
+    {
+     "id": "joke",
+     "type": "underline",
+     "x0": 290,
+     "x1": 790,
+     "y": 1160,
+     "at": "joke"
+    }
+   ]
+  },
+  {
+   "id": "news",
+   "line": 1,
+   "out": "zoom",
+   "focus": "globe",
+   "cam": [
+    {
+     "x": 540,
+     "y": 900,
+     "z": 1.05
+    },
+    {
+     "x": 540,
+     "y": 820,
+     "z": 1.22
+    }
+   ],
+   "items": [
+    {
+     "id": "globe",
+     "type": "news",
+     "src": "globe",
+     "crop": [
+      0.02,
+      0.0,
+      0.98,
+      0.5
+     ],
+     "x": 540,
+     "y": 860,
+     "w": 900,
+     "rot": 1.5,
+     "at": "+0.0",
+     "highlight": [
+      [
+       0.02,
+       0.205,
+       0.875,
+       0.3
+      ]
+     ],
+     "hl_at": [
+      "molasses"
+     ],
+     "tape": true
+    }
+   ]
+  },
+  {
+   "id": "tank",
+   "line": 2,
+   "out": "slide",
+   "cam": [
+    {
+     "x": 540,
+     "y": 760,
+     "z": 1.0
+    },
+    {
+     "at": "tank",
+     "x": 540,
+     "y": 1000,
+     "z": 1.04
+    },
+    {
+     "x": 540,
+     "y": 1060,
+     "z": 1.12
+    }
+   ],
+   "items": [
+    {
+     "id": "gal",
+     "type": "number",
+     "value": "2,300,000",
+     "label": "gallons of molasses",
+     "font": "serif",
+     "size": 160,
+     "x": 540,
+     "y": 560,
+     "at": "two",
+     "count": 1.1
+    },
+    {
+     "id": "arr0",
+     "type": "arrow",
+     "from": [
+      820,
+      700
+     ],
+     "to": [
+      700,
+      900
+     ],
+     "bend": -0.35,
+     "at": "burst"
+    },
+    {
+     "id": "tankpic",
+     "type": "photo",
+     "src": "tank",
+     "frame": "cut",
+     "x": 520,
+     "y": 1080,
+     "w": 760,
+     "rot": -1.5,
+     "at": "tank",
+     "treat": "halftone"
+    },
+    {
+     "id": "ft50",
+     "type": "tag",
+     "text": "50 FT TALL",
+     "style": "yellow",
+     "x": 740,
+     "y": 930,
+     "rot": -4,
+     "at": "fifty"
+    },
+    {
+     "id": "ne",
+     "type": "tag",
+     "text": "NORTH END",
+     "style": "black",
+     "x": 300,
+     "y": 1310,
+     "rot": 2,
+     "at": "North"
+    }
+   ]
+  },
+  {
+   "id": "wave",
+   "line": 3,
+   "out": "slide-up",
+   "cam": [
+    {
+     "x": 540,
+     "y": 960,
+     "z": 1.0
+    },
+    {
+     "x": 560,
+     "y": 900,
+     "z": 1.09
+    }
+   ],
+   "items": [
+    {
+     "id": "train",
+     "type": "photo",
+     "src": "eltrain",
+     "frame": "print",
+     "x": 540,
+     "y": 640,
+     "w": 840,
+     "rot": 2.5,
+     "at": "+0.0"
+    },
+    {
+     "id": "ft25",
+     "type": "number",
+     "value": "25 FT",
+     "label": "tall",
+     "size": 130,
+     "x": 290,
+     "y": 1080,
+     "at": "twenty",
+     "count": 0.6,
+     "font": "condensed"
+    },
+    {
+     "id": "mph",
+     "type": "number",
+     "value": "35 MPH",
+     "label": "fast",
+     "size": 130,
+     "x": 720,
+     "y": 1080,
+     "at": "thirty",
+     "count": 0.6,
+     "color": "#d3262b",
+     "font": "condensed"
+    },
+    {
+     "id": "arr1",
+     "type": "arrow",
+     "from": [
+      760,
+      1010
+     ],
+     "to": [
+      700,
+      840
+     ],
+     "bend": -0.3,
+     "at": "moved"
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "line": 4,
+   "out": "flash",
+   "cam": [
+    {
+     "x": 540,
+     "y": 860,
+     "z": 1.0
+    },
+    {
+     "at": "foundation",
+     "x": 470,
+     "y": 760,
+     "z": 1.12
+    },
+    {
+     "x": 470,
+     "y": 740,
+     "z": 1.2
+    }
+   ],
+   "items": [
+    {
+     "id": "wreck",
+     "type": "photo",
+     "src": "wreck",
+     "frame": "print",
+     "x": 540,
+     "y": 760,
+     "w": 940,
+     "rot": -1.5,
+     "at": "+0.0"
+    },
+    {
+     "id": "fh",
+     "type": "tag",
+     "text": "ENGINE 31 FIREHOUSE",
+     "style": "white",
+     "x": 470,
+     "y": 1040,
+     "rot": -2,
+     "at": "firehouse",
+     "enter": "type"
+    },
+    {
+     "id": "c1",
+     "type": "circle",
+     "x": 470,
+     "y": 760,
+     "rx": 300,
+     "ry": 190,
+     "at": "foundation"
+    },
+    {
+     "id": "rail",
+     "type": "arrow",
+     "from": [
+      820,
+      1110
+     ],
+     "to": [
+      190,
+      640
+     ],
+     "bend": 0.25,
+     "at": "elevated"
+    }
+   ]
+  },
+  {
+   "id": "toll",
+   "line": 5,
+   "out": "slide",
+   "cam": [
+    {
+     "x": 540,
+     "y": 940,
+     "z": 1.0
+    },
+    {
+     "x": 540,
+     "y": 980,
+     "z": 1.08
+    }
+   ],
+   "items": [
+    {
+     "id": "dead",
+     "type": "number",
+     "value": "21",
+     "label": "people killed",
+     "size": 330,
+     "x": 540,
+     "y": 620,
+     "at": "twenty",
+     "count": 0.5,
+     "color": "#d3262b"
+    },
+    {
+     "id": "hurt",
+     "type": "number",
+     "value": "150",
+     "label": "injured",
+     "size": 210,
+     "x": 540,
+     "y": 1090,
+     "at": "hundred",
+     "count": 0.6
+    },
+    {
+     "id": "sp2",
+     "type": "splat",
+     "x": 820,
+     "y": 470,
+     "w": 200,
+     "at": "died"
+    }
+   ]
+  },
+  {
+   "id": "leak",
+   "line": 6,
+   "out": "slide",
+   "cam": [
+    {
+     "x": 540,
+     "y": 760,
+     "z": 1.0
+    },
+    {
+     "at": "leaked",
+     "x": 540,
+     "y": 1060,
+     "z": 1.04
+    },
+    {
+     "x": 540,
+     "y": 1100,
+     "z": 1.1
+    }
+   ],
+   "items": [
+    {
+     "id": "tank2",
+     "type": "photo",
+     "src": "tank",
+     "frame": "print",
+     "treat": "bw",
+     "x": 540,
+     "y": 600,
+     "w": 800,
+     "rot": 2,
+     "at": "+0.0",
+     "tape": true
+    },
+    {
+     "id": "pdc",
+     "type": "tag",
+     "text": "PURITY DISTILLING CO.",
+     "style": "black",
+     "x": 560,
+     "y": 850,
+     "rot": -2,
+     "at": "warning",
+     "enter": "type"
+    },
+    {
+     "id": "q1",
+     "type": "quote",
+     "text": "The tank leaked so badly that it was painted brown to hide the leaks. Neighbours collected the drips for their kitchens.",
+     "hl": "painted brown to hide the leaks",
+     "w": 820,
+     "size": 44,
+     "x": 540,
+     "y": 1230,
+     "rot": -1,
+     "at": "leaked",
+     "hl_at": [
+      "brown"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steel",
+   "line": 8,
+   "out": "zoom",
+   "focus": "need",
+   "cam": [
+    {
+     "x": 540,
+     "y": 960,
+     "z": 1.0
+    },
+    {
+     "x": 540,
+     "y": 900,
+     "z": 1.08
+    }
+   ],
+   "items": [
+    {
+     "id": "nt",
+     "type": "tag",
+     "text": "NEVER TESTED",
+     "style": "red",
+     "font": "sans-black",
+     "size": 64,
+     "x": 540,
+     "y": 520,
+     "rot": -6,
+     "at": "never",
+     "enter": "slam"
+    },
+    {
+     "id": "need",
+     "type": "box",
+     "color": "#202022",
+     "w": 150,
+     "h": 440,
+     "x": 680,
+     "y": 920,
+     "at": "steel"
+    },
+    {
+     "id": "built",
+     "type": "box",
+     "color": "#d3262b",
+     "w": 75,
+     "h": 440,
+     "x": 400,
+     "y": 920,
+     "at": "half"
+    },
+    {
+     "id": "bl",
+     "type": "tag",
+     "text": "BUILT",
+     "style": "white",
+     "x": 400,
+     "y": 1190,
+     "at": "half"
+    },
+    {
+     "id": "nl",
+     "type": "tag",
+     "text": "NEEDED",
+     "style": "white",
+     "x": 680,
+     "y": 1190,
+     "at": "should"
+    }
+   ]
+  },
+  {
+   "id": "blame",
+   "line": 9,
+   "out": "slide",
+   "cam": [
+    {
+     "x": 540,
+     "y": 880,
+     "z": 1.0
+    },
+    {
+     "at": "court",
+     "x": 540,
+     "y": 960,
+     "z": 1.06
+    },
+    {
+     "x": 540,
+     "y": 980,
+     "z": 1.12
+    }
+   ],
+   "items": [
+    {
+     "id": "nyt",
+     "type": "news",
+     "src": "nyt",
+     "crop": [
+      0.0,
+      0.0,
+      1.0,
+      0.3
+     ],
+     "x": 300,
+     "y": 740,
+     "w": 460,
+     "rot": -2.5,
+     "at": "+0.0",
+     "highlight": [
+      [
+       0.02,
+       0.115,
+       0.98,
+       0.22
+      ]
+     ],
+     "hl_at": [
+      "company"
+     ],
+     "tape": true
+    },
+    {
+     "id": "anar",
+     "type": "tag",
+     "text": "\"ANARCHISTS\"",
+     "style": "black",
+     "size": 50,
+     "x": 750,
+     "y": 560,
+     "rot": 4,
+     "at": "anarchists",
+     "enter": "type"
+    },
+    {
+     "id": "x1",
+     "type": "cross",
+     "target": "anar",
+     "at": "court"
+    },
+    {
+     "id": "yrs",
+     "type": "number",
+     "value": "3 years",
+     "label": "of hearings",
+     "size": 100,
+     "x": 750,
+     "y": 860,
+     "at": "three",
+     "count": 0.4
+    },
+    {
+     "id": "resp",
+     "type": "tag",
+     "text": "COMPANY RESPONSIBLE",
+     "style": "red",
+     "font": "sans-black",
+     "size": 56,
+     "x": 540,
+     "y": 1210,
+     "rot": -3,
+     "at": "blamed#2",
+     "enter": "slam"
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "line": 10,
+   "out": "cut",
+   "cam": [
+    {
+     "x": 540,
+     "y": 960,
+     "z": 1.0
+    },
+    {
+     "at": "slow",
+     "x": 540,
+     "y": 900,
+     "z": 1.06
+    },
+    {
+     "x": 540,
+     "y": 880,
+     "z": 1.12
+    }
+   ],
+   "items": [
+    {
+     "id": "eng",
+     "type": "quote",
+     "text": "APPROVED FOR CONSTRUCTION\n\nLicensed engineer: ____________",
+     "font": "typewriter",
+     "size": 40,
+     "w": 760,
+     "x": 540,
+     "y": 640,
+     "rot": 1.5,
+     "at": "+0.0"
+    },
+    {
+     "id": "lic",
+     "type": "tag",
+     "text": "LICENSED",
+     "style": "red",
+     "font": "sans-black",
+     "size": 48,
+     "x": 760,
+     "y": 470,
+     "rot": 8,
+     "at": "engineers",
+     "enter": "slam",
+     "overlap_ok": true
+    },
+    {
+     "id": "sig",
+     "type": "scribble",
+     "x0": 520,
+     "x1": 800,
+     "y": 700,
+     "tilt": -14,
+     "at": "sign",
+     "color": "#2346c8",
+     "width": 7
+    },
+    {
+     "id": "ar2",
+     "type": "arrow",
+     "from": [
+      300,
+      800
+     ],
+     "to": [
+      330,
+      960
+     ],
+     "bend": 0.4,
+     "at": "next"
+    },
+    {
+     "id": "slow",
+     "type": "title",
+     "text": "\"slow as molasses\"",
+     "font": "serif-italic",
+     "size": 84,
+     "color": "#2346c8",
+     "x": 540,
+     "y": 1010,
+     "at": "slow"
+    },
+    {
+     "id": "c2",
+     "type": "cross",
+     "x": 540,
+     "y": 1010,
+     "w": 760,
+     "h": 90,
+     "at": "remember",
+     "width": 9
+    },
+    {
+     "id": "bos2",
+     "type": "tag",
+     "text": "BOSTON, 1919",
+     "style": "yellow",
+     "font": "sans-black",
+     "size": 60,
+     "x": 540,
+     "y": 1140,
+     "rot": -3,
+     "at": "Boston",
+     "enter": "slam"
+    }
+   ]
+  }
+ ],
+ "decor": [
+  "globe",
+  "nyt"
+ ]
+}

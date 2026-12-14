@@ -1,0 +1,159 @@
+"""Checks before and after rendering.
+
+lint         timeline: words not heard, dead air (> 3.5 s with nothing new), missing assets/clips, scene lengths
+styleframes  one still per scene (approval gate)
+review       final.mp4: size/fps/duration, black or frozen stretches, loudness and peaks, HyperFrames layout/contrast
+             check, music changes landing on scene cuts, contact sheet -> renders/review.md
+thumbnail    a frame, dimmed, with a big headline (browser-rendered, so every script shapes correctly)
+"""
+import json, re, subprocess, shutil
+from pathlib import Path
+
+from ..project import Project
+from ..compose import hyperframes as HF
+
+
+def _events(P, s):
+    ev = [s["_t0"]]
+    for b in s.get("blocks", []):
+        ev.append(P.when(b.get("at"), s["_t0"], s["_t1"], b.get("id", b["type"])))
+        for k in ("items", "events", "pins", "highlight"):
+            for x in b.get(k, []) or []:
+                if isinstance(x, dict) and x.get("at"):
+                    ev.append(P.when(x["at"], s["_t0"], s["_t1"], "sub"))
+        for at in b.get("ats", []) or []:
+            if at:
+                ev.append(P.when(at, s["_t0"], s["_t1"], "sub"))
+    if s.get("renderer", "html") != "html":
+        ev += [s["_t0"] + k * 2.0 for k in range(int(s["_dur"] / 2) + 1)]  # rendered clips carry their own motion
+    return sorted(ev + [s["_t1"]])
+
+
+def lint(proj):
+    P = Project(proj)
+    print(f"{P.d.get('title')}  {P.w}x{P.h}  {P.end:.1f}s  timing={'estimated' if P.estimated else 'from voice'}  "
+          f"{len(P.d['scenes'])} scenes")
+    for s in P.d["scenes"]:
+        ev = _events(P, s)
+        gap = max((b - a, a) for a, b in zip(ev, ev[1:]))
+        r = s.get("renderer", "html")
+        print(f"  [{s['id']}] {s['_t0']:6.2f}-{s['_t1']:6.2f}s ({s['_dur']:.1f}s) {r:8} mood={s.get('mood', '-'):10} "
+              f"out={s.get('out', 'style')} blocks={len(s.get('blocks', []))}")
+        if gap[0] > 3.5:
+            P.warn.append(f"scene {s['id']}: {gap[0]:.1f}s with nothing new from {gap[1]:.1f}s (add a beat: constant motion)")
+        if s["_dur"] > 9:
+            P.warn.append(f"scene {s['id']} lasts {s['_dur']:.1f}s - split it or move the camera")
+        if r != "html" and not P.p(s.get("clip") or f"clips/{s['id']}.mp4").exists():
+            P.warn.append(f"scene {s['id']}: clip not rendered yet (studio clips)")
+        if P.h > P.w and s.get("caption", "bottom") == "bottom" and P.d.get("captions", {}).get("style") != "off":
+            low = [b.get("id", b["type"]) for b in s.get("blocks", []) if b["type"] not in ("map", "video", "box") and b.get("y", 0.5) > 0.6]
+            if low:
+                P.warn.append(f"scene {s['id']}: {', '.join(low)} sit low (y > 0.6) where captions go - move up or set caption top/off")
+        for b in s.get("blocks", []):
+            for k in ("src",):
+                if b.get(k) and not P.p("assets", b[k]).exists():
+                    P.warn.append(f"scene {s['id']}: asset '{b[k]}' missing")
+    print("WARNINGS:" if P.warn else "no warnings")
+    for w in dict.fromkeys(P.warn):
+        print("  -", w)
+    return P.warn
+
+
+def styleframes(proj):
+    P = Project(proj)
+    times = []
+    for s in P.d["scenes"]:
+        ev = _events(P, s)[:-1]
+        times.append(round(min(s["_t1"] - 0.25, max(ev) + 0.7), 2))
+    return HF.snapshots(proj, times, P.p("styleframes.jpg"))
+
+
+def _ff(args):
+    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + args, capture_output=True, text=True).stderr
+
+
+def review(proj):
+    P = Project(proj)
+    f = P.p("renders", "final.mp4")
+    if not f.exists():
+        raise SystemExit("render first (studio render)")
+    rep, bad = [f"# Review: {P.d.get('title')}", ""], 0
+    pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
+                                    "-of", "json", str(f)], capture_output=True, text=True).stdout)
+    v = next(s for s in pr["streams"] if s["codec_type"] == "video")
+    dur = float(pr["format"]["duration"])
+    ok = v["width"] == P.w and v["height"] == P.h and abs(dur - P.end) < 0.6
+    rep.append(f"- {'OK ' if ok else 'FIX'} video {v['width']}x{v['height']} @ {v['r_frame_rate']}, {dur:.1f}s (expected {P.w}x{P.h}, {P.end:.1f}s), "
+               f"audio {'yes' if any(s['codec_type'] == 'audio' for s in pr['streams']) else 'MISSING'}")
+    bad += not ok
+    e = _ff(["-i", str(f), "-vf", "blackdetect=d=0.4:pix_th=0.06,freezedetect=n=0.002:d=3", "-an", "-f", "null", "-"])
+    blacks = re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", e)
+    freezes = re.findall(r"freeze_start: ([\d.]+)", e)
+    rep.append(f"- {'OK ' if not blacks else 'FIX'} black stretches: {', '.join(f'{float(a):.1f}-{float(b):.1f}s' for a, b in blacks) or 'none'}")
+    rep.append(f"- {'OK ' if not freezes else 'FIX'} frozen 3 s+: {', '.join(f'{float(a):.1f}s' for a in freezes) or 'none'}")
+    bad += bool(blacks) + bool(freezes)
+    a = _ff(["-i", str(f), "-af", "ebur128=peak=true", "-vn", "-f", "null", "-"])
+    try:
+        I = float(a[a.rindex("I:"):].split()[1]); tp = float(a[a.rindex("Peak:"):].split()[1])
+        ok = abs(I + 14) <= 1.0 and tp <= -1.0
+        rep.append(f"- {'OK ' if ok else 'FIX'} loudness {I:.1f} LUFS (target -14), true peak {tp:.1f} dBTP (max -1)"); bad += not ok
+    except ValueError:
+        rep.append("- FIX no audio loudness measured"); bad += 1
+    mc = P.p("audio", "music_cues.json")
+    if mc.exists():
+        cuts = [s["_t0"] for s in P.d["scenes"]]
+        offs = [min(abs(c["t"] - x) for x in cuts) for c in json.loads(mc.read_text())["cues"]]
+        ok = all(o < 0.3 for o in offs)
+        rep.append(f"- {'OK ' if ok else 'FIX'} music changes on scene cuts: worst {max(offs):.2f}s off"); bad += not ok
+    r = HF.hf_cmd("check", "--json", cwd=P.p("hf"), capture=True)
+    try:
+        j = json.loads(r.stdout[r.stdout.index("{"):])
+        issues = j.get("issues") or j.get("findings") or []
+        errs = [x for x in issues if str(x.get("severity", "")).lower() in ("error", "critical")]
+        rep.append(f"- {'OK ' if not errs else 'FIX'} HyperFrames check (layout, overlap, contrast): {len(errs)} errors, {len(issues) - len(errs)} other notes")
+        for x in errs[:8]:
+            rep.append(f"  - {x.get('message') or x.get('code')}")
+        bad += bool(errs)
+    except Exception:
+        rep.append("- ?   HyperFrames check output not readable (run `npx hyperframes check` in hf/)")
+    sheet = P.p("renders", "contact.jpg")
+    n = 10
+    _ff(["-y", "-i", str(f), "-vf", f"fps={n / max(1, dur):.4f},scale=216:-1,tile={n}x1", "-frames:v", "1", str(sheet)])
+    rep += ["", f"Contact sheet: renders/contact.jpg ({n} frames). Look at it before handing over.",
+            "", f"**{'All checks passed' if not bad else f'{bad} thing(s) to fix'}**"]
+    P.p("renders", "review.md").write_text("\n".join(rep), encoding="utf-8")
+    print("\n".join(rep))
+    return bad
+
+
+def thumbnail(proj, text, at=None):
+    P, hf = HF.build(proj)
+    at = at if at is not None else min(P.end - 0.5, P.d["scenes"][0]["_t1"] - 0.3)
+    snap = hf / "thumbsnap"
+    if snap.exists():
+        shutil.rmtree(snap)
+    HF.hf_cmd("snapshot", "--at", f"{at:.2f}", "-o", str(snap), "--no-end", "--keep", cwd=hf)
+    bg = next(snap.glob("*.png"))
+    shutil.copy2(bg, hf / "thumb_bg.png")
+    st = HF.style(P.d.get("style", "editorial-dark"))
+    U = min(P.w, P.h) / 1080
+    page = (hf / "index.html").read_text(encoding="utf-8")
+    head = page[:page.index("<body>")]
+    headline = re.sub(r"[*]([^*]+)[*]", r'<span style="color:var(--accent)">\1</span>', text)
+    body = f"""<body><div id="root" data-composition-id="thumb" data-start="0" data-duration="1" data-width="{P.w}" data-height="{P.h}">
+<img src="thumb_bg.png" style="position:absolute;inset:0;width:100%;height:100%;filter:blur({6 * U:.0f}px) brightness(.42)"/>
+<div style="position:absolute;left:7%;right:7%;top:46%;transform:translateY(-50%);text-align:center;color:#fff;
+ font-family:var(--font-display),var(--font-indic);font-weight:900;font-size:{140 * U:.0f}px;line-height:1.02;text-transform:uppercase;
+ text-shadow:0 {10 * U:.0f}px {30 * U:.0f}px rgba(0,0,0,.6)">{headline}</div>
+<div style="position:absolute;left:38%;right:38%;top:66%;height:{16 * U:.0f}px;background:var(--accent)"></div>
+</div><script>window.__timelines=window.__timelines||{{}};window.__timelines["thumb"]=gsap.timeline({{paused:true}});</script></body></html>"""
+    (hf / "thumb.html").write_text(head + body, encoding="utf-8")
+    snap2 = hf / "thumbsnap2"
+    if snap2.exists():
+        shutil.rmtree(snap2)
+    HF.hf_cmd("snapshot", "thumb.html", "--at", "0.5", "-o", str(snap2), "--no-end", "--keep", cwd=hf)
+    png = next(snap2.glob("*.png"))
+    out = P.p("renders", "thumbnail.jpg")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(png), "-q:v", "2", str(out)], check=True)
+    print(out)
+    return out

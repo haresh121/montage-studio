@@ -1,0 +1,20 @@
+{"facts": [
+ {"claim": "Disaster date and place", "value": "January 15, 1919, North End, Boston (529 Commercial St)", "sources": [1, 2]},
+ {"claim": "Molasses released", "value": "about 2.3 million US gallons", "sources": [1, 2, 3]},
+ {"claim": "Tank size", "value": "50 ft tall, 90 ft across, built 1915", "sources": [2, 4]},
+ {"claim": "Wave", "value": "up to 25 ft high at its peak, about 35 mph", "sources": [2, 5], "note": "Some accounts give 15 ft; the 25 ft figure is the most cited."},
+ {"claim": "Toll", "value": "21 killed, about 150 injured", "sources": [1, 2, 6]},
+ {"claim": "Damage", "value": "Engine 31 firehouse knocked off its foundation; elevated railway girders hit", "sources": [2, 5]},
+ {"claim": "Leaks", "value": "tank leaked so badly it was painted brown to hide the leaks; residents collected the molasses", "sources": [2]},
+ {"claim": "Testing and steel", "value": "basic safety tests skipped; 2014 analysis: steel about half as thick as it should have been", "sources": [2]},
+ {"claim": "Blame", "value": "company (USIA) blamed anarchists; court-appointed auditor found USIA responsible after 3 years of hearings; about $628,000 paid", "sources": [2]},
+ {"claim": "Legacy", "value": "led to new rules requiring oversight by licensed architects and engineers", "sources": [2, 6]}
+],
+"sources": [
+ {"id": 1, "title": "The Great Molasses Flood - The Boston Globe", "url": "https://www.bostonglobe.com/specials/2013/01/09/the-great-molasses-flood/heeUnfTFQWFHbNVpH5Vv0K/story.html"},
+ {"id": 2, "title": "Great Molasses Flood - Wikipedia", "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood"},
+ {"id": 3, "title": "The Great Molasses Flood of 1919 - History.com", "url": "https://www.history.com/news/the-great-molasses-flood-of-1919"},
+ {"id": 4, "title": "Purity Distilling Company - Wikipedia", "url": "https://en.wikipedia.org/wiki/Purity_Distilling_Company"},
+ {"id": 5, "title": "Great Boston Molasses Flood of 1919 killed 21 - NBC News", "url": "https://www.nbcnews.com/news/us-news/great-boston-molasses-flood-1919-killed-21-after-2-million-n958326"},
+ {"id": 6, "title": "A Deadly Tsunami Of Molasses In Boston's North End - NPR", "url": "https://www.npr.org/2019/01/15/685154620/a-deadly-tsunami-of-molasses-in-bostons-north-end"}
+]}

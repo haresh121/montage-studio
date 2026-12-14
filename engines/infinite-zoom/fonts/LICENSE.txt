@@ -1,0 +1,3 @@
+Fonts in this folder are from Google Fonts and licensed under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Montserrat, Anton, Space Mono, Fredoka, DM Serif Display, Archivo Black. Redistribution with software is permitted.
+Sound effects are downloaded at setup from @fastmotion/sfx (SFX Kit by Wyzowl), CC0 1.0 - see sfxkit/LICENSE-SOUNDS.

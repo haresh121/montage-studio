@@ -1,0 +1,7 @@
+# Clean explainer: white, ink, one blue accent (data stories, product, tech)
+name: minimal-white
+colors: {bg: "#f7f7f5", ink: "#121316", accent: "#2f6bff", accent2: "#ff7a1a", marker: "#ff3b30", land: "#dfe3ea", sea: "#f7f7f5", card: "#ffffff"}
+fonts: {display: "Archivo Black", body: "Inter", serif: "Playfair Display", mono: "Space Mono", hand: "Permanent Marker", caption: "Inter"}
+texture: none
+captions: karaoke
+transition: slide-up

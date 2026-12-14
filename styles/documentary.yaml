@@ -1,0 +1,7 @@
+# Archive documentary: film grain, warm whites, sepia accents, Ken Burns stills
+name: documentary
+colors: {bg: "#0e0d0b", ink: "#f3ead8", accent: "#e2a64b", accent2: "#c4553a", marker: "#c4553a", land: "#3b352b", sea: "#14130f", card: "#efe4cc"}
+fonts: {display: "Playfair Display", body: "Inter", serif: "Libre Caslon Text", mono: "Special Elite", hand: "Permanent Marker", caption: "Inter"}
+texture: film
+captions: plain
+transition: fade

@@ -1,0 +1,7 @@
+# Bright and friendly: rounded type, candy colours (kids, learning, playful facts)
+name: kids-bright
+colors: {bg: "#fff4d6", ink: "#2b2140", accent: "#ff5c8a", accent2: "#2ec4b6", marker: "#ff5c8a", land: "#ffd166", sea: "#bde0fe", card: "#ffffff"}
+fonts: {display: "Fredoka", body: "Fredoka", serif: "Fredoka", mono: "Space Mono", hand: "Permanent Marker", caption: "Fredoka"}
+texture: none
+captions: sticker
+transition: pop

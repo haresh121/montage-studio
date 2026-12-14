@@ -1,0 +1,7 @@
+# Breaking-news explainer: red bars, white type, ticker energy
+name: news-red
+colors: {bg: "#111216", ink: "#ffffff", accent: "#e10600", accent2: "#ffffff", marker: "#e10600", land: "#2c2f36", sea: "#111216", card: "#ffffff"}
+fonts: {display: "Archivo Black", body: "Inter", serif: "Playfair Display", mono: "Space Mono", hand: "Permanent Marker", caption: "Inter"}
+texture: grain
+captions: plain
+transition: push

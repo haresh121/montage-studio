@@ -1,0 +1,7 @@
+# Top-down paper desk / collage: grey paper, black serif, yellow highlighter, red marker
+name: paper-light
+colors: {bg: "#cfcfca", ink: "#1b1b1d", accent: "#f2c200", accent2: "#2346c8", marker: "#d3262b", land: "#b9b6ad", sea: "#dcdcd6", card: "#f4f1e8"}
+fonts: {display: "Playfair Display", body: "Inter", serif: "Libre Caslon Text", mono: "Special Elite", hand: "Permanent Marker", caption: "Inter"}
+texture: paper
+captions: vox
+transition: slide

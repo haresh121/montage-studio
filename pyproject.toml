@@ -1,0 +1,29 @@
+[project]
+name = "montage-studio"
+version = "0.1.0"
+description = "Code-built video studio: HyperFrames, Blender, three.js, Python. No AI-generated video."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "numpy", "scipy", "soundfile", "librosa", "opencv-python-headless", "pillow", "pyyaml",
+  "huggingface_hub", "tokenizers", "onnxruntime; sys_platform != 'win32' and sys_platform != 'darwin'",
+  "onnxruntime-directml; sys_platform == 'win32'", "onnxruntime; sys_platform == 'darwin'",
+  "faster-whisper", "kokoro", "misaki[en]", "pycairo", "rembg[cpu]",
+]
+
+[project.optional-dependencies]
+mac = ["mlx-audio>=0.6"]
+cuda = ["onnxruntime-gpu"]
+extras = ["manim", "playwright"]
+
+[project.scripts]
+studio = "studio.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["studio*"]
+
+[tool.setuptools.package-data]
+studio = ["compose/runtime/*"]

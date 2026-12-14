@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+// Fallback harness for figure stories: story.js build(K, F, scene, lines, T, talk) -> {update, shots, cast}.
+// window.renderAt(t) -> {img, subjects, band, anchors{name:[x,y]}}; STEP=12 stories quantise time (stop-motion).
+import * as THREE from 'three'; import * as K from '/mini/kit.js'; import * as F from '/fig/figkit.js';
+const story = await import('/story.js');
+const meta = await (await fetch('/audio/lines.json')).json(); const lines = meta.lines, T = meta.duration;
+let TALK = { fps: 30, speakers: {} }; try { TALK = await (await fetch('/audio/talk.json')).json(); } catch (e) {}
+const talk = (n, t) => { const a = TALK.speakers[n]; if (!a) return 0; const i = Math.floor(t * TALK.fps); return a[i] || 0; };
+const st = K.stage(document.getElementById('c'), story.STAGE || {}); const post = K.tiltShift(st.renderer);
+const plan = story.build(K, F, st.scene, lines, T, talk);
+const starts = plan.shots.map((s, i) => (i === 0 ? 0 : Math.max(0, lines[s.line].start - 0.08)));
+window.renderAt = (t0) => {
+  const t = story.STEP ? Math.floor(t0 * story.STEP) / story.STEP : t0;
+  let i = 0; while (i + 1 < starts.length && t >= starts[i + 1]) i++;
+  const s = plan.shots[i], u = (t - starts[i]) / Math.max((i + 1 < starts.length ? starts[i + 1] : T) - starts[i], 0.01);
+  plan.update && plan.update(t);
+  plan.shots.forEach((sj, j) => { if (!sj.update) return; const a = starts[j], b = j + 1 < starts.length ? starts[j + 1] : T; sj.update(t, Math.min(1, Math.max(0, (t - a) / Math.max(b - a, 0.01)))); });
+  const c = s.camera(t, u); K.aim(st.cam, c.pos, c.look, c.fov || 38); Object.values(plan.cast).forEach((f) => F.billboard(f, st.cam));
+  const fy = K.focusY(c.focus || c.look, st.cam); Object.assign(post.params, { focusY: fy, band: c.band ?? 0.16, amount: c.blur ?? 8 });
+  post.render(st.scene, st.cam);
+  const subjects = (s.subjects ? s.subjects(t, u) : Object.values(plan.cast)).map((o) => K.screenBox(o, st.cam)).filter(Boolean);
+  const anchors = {}; for (const [n, f] of Object.entries(plan.cast)) { const p = F.headPoint(f).project(st.cam); anchors[n] = p.z < 1 ? [(p.x + 1) / 2 * 1080, (1 - p.y) / 2 * 1920] : null; }
+  return { img: document.getElementById('c').toDataURL('image/jpeg', 0.92), subjects, band: [(1 - fy - 0.12) * 1920, (1 - fy + 0.12) * 1920], anchors, shot: i };
+};
+window.ready = true;
+</script></body></html>

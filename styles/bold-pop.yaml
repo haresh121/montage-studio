@@ -1,0 +1,7 @@
+# Fast, loud Shorts look: black, huge condensed type, hot accent
+name: bold-pop
+colors: {bg: "#0b0b0d", ink: "#ffffff", accent: "#ffd400", accent2: "#ff3d6e", marker: "#ff3d6e", land: "#2b2b31", sea: "#0b0b0d", card: "#ffffff"}
+fonts: {display: "Anton", body: "Montserrat", serif: "DM Serif Display", mono: "Space Mono", hand: "Permanent Marker", caption: "Montserrat"}
+texture: grain
+captions: punch
+transition: whip

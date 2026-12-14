@@ -1,0 +1,7 @@
+# Engineering / science: blueprint grid, white lines, orange accent
+name: blueprint
+colors: {bg: "#0f2c57", ink: "#eaf2ff", accent: "#ffb020", accent2: "#5fd0ff", marker: "#ffb020", land: "#24508f", sea: "#0f2c57", card: "#eaf2ff"}
+fonts: {display: "Archivo Black", body: "Inter", serif: "Playfair Display", mono: "Space Mono", hand: "Permanent Marker", caption: "Inter"}
+texture: grid
+captions: terminal
+transition: zoom

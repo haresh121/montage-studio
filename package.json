@@ -1,0 +1,10 @@
+{
+  "name": "montage-studio",
+  "private": true,
+  "description": "Renderer dependencies: HyperFrames (compositor), three.js + puppeteer-core (3D clips)",
+  "dependencies": {
+    "hyperframes": "0.10.43",
+    "three": "0.187.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

@@ -1,0 +1,7 @@
+# Vox-like dark editorial: layered tinted backgrounds, Vox yellow, serif headlines
+name: editorial-dark
+colors: {bg: "#16171a", ink: "#f2f0ea", accent: "#f2c200", accent2: "#e0523a", marker: "#e0523a", land: "#3a3d44", sea: "#1d2026", card: "#efe8d8"}
+fonts: {display: "Playfair Display", body: "Inter", serif: "Libre Caslon Text", mono: "Space Mono", hand: "Permanent Marker", caption: "Inter"}
+texture: dark
+captions: vox
+transition: slide
