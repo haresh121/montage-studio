@@ -117,31 +117,64 @@ def footage(P, s, out):
 
 
 def screen(P, s, out):
-    """Record a website with Playwright (Chromium), following the scene's actions, then fit to the frame."""
+    """Record a website with Playwright by stepping it frame by frame (smooth scrolls, typed text), then fit to the frame.
+    Frame stepping needs no screen-recorder build and gives the same result on every machine."""
     from playwright.sync_api import sync_playwright
     a, d = _span(s)
     vw, vh = (1280, 720) if P.w >= P.h else (430, 932)  # desktop for landscape, phone viewport for Shorts
-    tmp = P.p("clips", f"{s['id']}_rec"); shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+    fr = P.p("clips", f"{s['id']}_frames"); shutil.rmtree(fr, ignore_errors=True); fr.mkdir(parents=True)
+    n = [0]
+    total = int(round(d * P.fps))
+
+    def snap(pg, k=1):
+        if n[0] >= total:
+            return
+        f = fr / f"f{n[0]:05d}.jpg"; pg.screenshot(path=str(f), type="jpeg", quality=90); n[0] += 1
+        for _ in range(k - 1):
+            if n[0] < total:
+                shutil.copyfile(f, fr / f"f{n[0]:05d}.jpg"); n[0] += 1
+
     with sync_playwright() as p:
         px = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-        b = p.chromium.launch(proxy={"server": px} if px else None)
-        ctx = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2, record_video_dir=str(tmp),
-                            record_video_size={"width": vw * 2, "height": vh * 2}, is_mobile=P.h > P.w)
-        pg = ctx.new_page(); pg.goto(s["url"], wait_until="networkidle")
+        kw = dict(proxy={"server": px} if px else None)
+        try:
+            b = p.chromium.launch(**kw)
+        except Exception:  # Playwright's own browser not installed: use the system Chrome
+            exe = next((c for c in (os.environ.get("CHROME_PATH"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                                    "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium")
+                        if c and os.path.exists(c)), None)
+            if not exe:
+                raise
+            b = p.chromium.launch(executable_path=exe, **kw)
+        mob = P.h > P.w
+        ua = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36" if mob else None)
+        ctx = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2, is_mobile=mob, has_touch=mob, user_agent=ua)
+        pg = ctx.new_page(); pg.goto(s["url"], wait_until="networkidle"); pg.wait_for_timeout(400)
+        snap(pg, int(P.fps * 0.6))
         for act in s.get("actions", []):
             k = act["do"]
-            if k == "click": pg.click(act["sel"])
-            elif k == "type": pg.fill(act["sel"], act["text"])
-            elif k == "scroll": pg.mouse.wheel(0, act.get("y", 600))
-            elif k == "hover": pg.hover(act["sel"])
-            elif k == "goto": pg.goto(act["url"], wait_until="networkidle")
-            pg.wait_for_timeout(int(act.get("wait", 0.8) * 1000))
-        pg.wait_for_timeout(int(max(0, d - 1) * 1000) if not s.get("actions") else 600)
+            if k == "scroll":
+                y = act.get("y", 600); step = 22 if y > 0 else -22
+                for _ in range(max(1, abs(y) // 22)):
+                    pg.mouse.wheel(0, step); pg.wait_for_timeout(16); snap(pg)
+            elif k == "type":
+                pg.click(act["sel"])
+                for ch in act["text"]:
+                    pg.keyboard.type(ch); snap(pg)
+            elif k in ("click", "hover"):
+                el = pg.locator(act["sel"]).first; el.scroll_into_view_if_needed(); el.hover(); snap(pg, 4)
+                if k == "click":
+                    el.click(); pg.wait_for_load_state("networkidle")
+            elif k == "goto":
+                pg.goto(act["url"], wait_until="networkidle")
+            snap(pg, int(P.fps * act.get("wait", 0.8)))
+        while n[0] < total:  # hold the last view to the end of the scene
+            snap(pg, total - n[0])
         ctx.close(); b.close()
-    rec = next(tmp.glob("*.webm"))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(rec), "-vf", f"scale={P.w}:{P.h}:force_original_aspect_ratio=increase,crop={P.w}:{P.h},fps={P.fps}",
-                    "-t", f"{d:.3f}", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", str(out)], check=True)
-    shutil.rmtree(tmp, ignore_errors=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(P.fps), "-i", str(fr / "f%05d.jpg"),
+                    "-vf", f"scale={P.w}:{P.h}:force_original_aspect_ratio=increase,crop={P.w}:{P.h}",
+                    "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", str(out)], check=True)
+    shutil.rmtree(fr, ignore_errors=True)
 
 
 RUN = dict(blender=blender, threejs=threejs, manim=manim, footage=footage, screen=screen)

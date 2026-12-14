@@ -118,11 +118,14 @@ def review(proj):
     r = HF.hf_cmd("check", "--json", cwd=P.p("hf"), capture=True)
     try:
         j = json.loads(r.stdout[r.stdout.index("{"):])
-        issues = j.get("issues") or j.get("findings") or []
-        errs = [x for x in issues if str(x.get("severity", "")).lower() in ("error", "critical")]
-        rep.append(f"- {'OK ' if not errs else 'FIX'} HyperFrames check (layout, overlap, contrast): {len(errs)} errors, {len(issues) - len(errs)} other notes")
-        for x in errs[:8]:
-            rep.append(f"  - {x.get('message') or x.get('code')}")
+        errs, warns = [], []
+        for sec in ("lint", "runtime", "layout", "contrast", "craft", "audio", "motion"):
+            for x in (j.get(sec) or {}).get("findings", []):
+                (errs if x.get("severity") == "error" else warns).append((sec, x))
+        rep.append(f"- {'OK ' if not errs else 'FIX'} HyperFrames check: {len(errs)} errors, {len(warns)} warnings "
+                   f"(layout/overlap, contrast, reading time, lint)")
+        for sec, x in errs[:6] + [w for w in warns if w[0] in ("contrast", "craft") or "overlap" in w[1].get("code", "")][:8]:
+            rep.append(f"  - [{sec}] {x.get('message', x.get('code'))[:160]}")
         bad += bool(errs)
     except Exception:
         rep.append("- ?   HyperFrames check output not readable (run `npx hyperframes check` in hf/)")

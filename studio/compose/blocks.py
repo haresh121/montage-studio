@@ -86,7 +86,10 @@ def kinetic(c, b):
         spans.append(f'<span class="w{" em big" if em else ""}">{esc(w.replace("*", ""))}</span>')
     c.css.append(f"#{i}{{font-size:{c.px(b.get('size', 96))};}}")
     c.js.append(f'S.words(tl,"#{i}","{b.get("enter", "pop")}",{json.dumps(times)},0.28);')
-    return f'<div id="{i}" class="blk kinetic f-{b.get("font", "display")}" style="{c.box(b, 0.88)}">{" ".join(spans)}</div>'
+    gspans = " ".join(x.replace(' class="w', ' class="g') for x in spans)
+    ghost = "" if b.get("ghost") is False else '<div class="ghost">' + gspans + "</div>"
+    # ghost = the whole line faintly visible before it is spoken, so the frame is never empty
+    return f'<div id="{i}" class="blk kinetic f-{b.get("font", "display")}" style="{c.box(b, 0.88)}">{ghost}<div class="live">{" ".join(spans)}</div></div>'
 
 
 def image(c, b):
@@ -99,7 +102,7 @@ def image(c, b):
         kb = b.get("kb", [[1.0, 0, 0], [1.12, -2, -2]])
         c.js.append(f'S.kenburns(tl,"#{i} img",{json.dumps(kb[0])},{json.dumps(kb[1])},{t:.3f},{c.s["_t1"] + 0.6:.3f});')
     fit = b.get("fit", "cover")
-    h = f'style="height:{b["h"] * 100:.2f}%;"' if "h" in b else ""
+    h = f'class="imwrap fixedh" style="height:{b["h"] * 100:.2f}%;"' if "h" in b else 'class="imwrap"'
     clip = ""
     if frame == "torn":
         pts = []
@@ -109,7 +112,7 @@ def image(c, b):
             pts.append(f"{k * 5}% {98.5 - 1.5 * math.sin(k * 5.1 + len(i)):.1f}%")
         clip = f"clip-path:polygon({','.join(pts)});"
     return (f'<div id="{i}" class="blk image frame-{frame} treat-{treat}" style="{c.box(b, 0.84)}{clip}">'
-            f'<div class="imwrap" {h}><img src="{src}" style="object-fit:{fit}"/></div>'
+            f'<div {h}><img src="{src}" style="object-fit:{fit}"/></div>'
             + (f'<div class="cap f-hand">{esc(b["label"])}</div>' if b.get("label") else "") + "</div>")
 
 
@@ -119,7 +122,7 @@ def video(c, b):
     t0 = c.s["_t0"] - 0.6
     c.anim(f"#{i}", b, "fade", 0.4)
     return (f'<div id="{i}" class="blk image frame-{b.get("frame", "none")}" style="{c.box(b, 1.0)}">'
-            f'<div class="imwrap" style="height:{b.get("h", 1) * 100:.0f}%"><video class="clip" muted src="{src}" data-start="{max(0, t0):.3f}" '
+            f'<div class="imwrap fixedh" style="height:{b.get("h", 1) * 100:.0f}%"><video class="clip" muted src="{src}" data-start="{max(0, t0):.3f}" '
             f'data-duration="{c.s["_dur"] + 1.2:.3f}" data-media-start="{b.get("from", 0)}" style="object-fit:{b.get("fit", "cover")}"></video></div></div>')
 
 

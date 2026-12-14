@@ -17,12 +17,19 @@ const update=init(THREE,{scene,camera,renderer,W,H,fps:${fps},dur:${dur},t0:${t0
 window.frame=(t)=>{update(t);renderer.render(scene,camera);return renderer.domElement.toDataURL("image/jpeg",0.92);}; window.ready=true;</script></body></html>`;
 const srv = http.createServer((q, r) => {
   const m = { "/": [page_html, "text/html"], "/three.js": [fs.readFileSync(three), "text/javascript"], "/scene.js": [fs.readFileSync(scenePath), "text/javascript"] }[q.url.split("?")[0]];
-  if (!m) { const f = path.join(path.dirname(scenePath), decodeURIComponent(q.url)); if (fs.existsSync(f)) { r.end(fs.readFileSync(f)); return; } r.statusCode = 404; return r.end(); }
+  if (!m) {
+    const u = decodeURIComponent(q.url.split("?")[0]);
+    const lib = path.join(path.dirname(three), path.basename(u));           // three.module.js imports ./three.core.js
+    const f = /^\/three\.[\w.]+\.js$/.test(u) && fs.existsSync(lib) ? lib : path.join(path.dirname(scenePath), u);
+    if (fs.existsSync(f)) { if (f.endsWith(".js")) r.setHeader("Content-Type", "text/javascript"); r.end(fs.readFileSync(f)); return; }
+    r.statusCode = 404; return r.end();
+  }
   r.setHeader("Content-Type", m[1]); r.end(m[0]);
 }).listen(0);
 const exe = process.env.CHROME_PATH || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
-const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-proxy-server"].concat(process.getuid && process.getuid() === 0 ? ["--no-sandbox"] : []) });
 const pg = await b.newPage(); await pg.setViewport({ width: +W, height: +H });
+pg.on("pageerror", (e) => console.error("page error:", e.message)); pg.on("console", (m) => m.type() === "error" && console.error("page:", m.text()));
 await pg.goto(`http://127.0.0.1:${srv.address().port}/`); await pg.waitForFunction("window.ready === true", { timeout: 120000 });
 const n = Math.round(+dur * +fps);
 for (let f = 0; f < n; f++) {

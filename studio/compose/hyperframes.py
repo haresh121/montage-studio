@@ -55,7 +55,8 @@ def bg_html(c, s, st):
             inner += f'<img class="layer l{k}" src="{src}"/>'
         t0, t1 = s["_t0"] - 0.6, s["_t1"] + 0.6
         c.js.append(f'S.kenburns(tl,"#{i} .l0",[1.08,0,0],[1.16,-2,-1],{t0:.3f},{t1:.3f});')
-        c.js.append(f'S.kenburns(tl,"#{i} .l1",[1.12,0,0],[1.08,2,1],{t0:.3f},{t1:.3f});')
+        if len(bg["layers"]) > 1:
+            c.js.append(f'S.kenburns(tl,"#{i} .l1",[1.12,0,0],[1.08,2,1],{t0:.3f},{t1:.3f});')
         tex = bg.get("texture", "dust")
     elif bg.get("image"):
         inner = f'<img class="layer full {bg.get("treat", "")}" src="{c.asset(bg["image"])}"/>'
@@ -169,9 +170,9 @@ html,body{{width:{P.w}px;height:{P.h}px;overflow:hidden;background:#000}}
 .f-display{{font-family:var(--font-display),var(--font-indic);font-weight:800}} .f-body{{font-family:var(--font-body),var(--font-indic)}}
 .f-serif{{font-family:var(--font-serif),var(--font-indic)}} .f-mono{{font-family:var(--font-mono),var(--font-indic)}} .f-hand{{font-family:var(--font-hand),var(--font-indic)}}
 .title{{text-align:center;line-height:1.02;letter-spacing:-.01em;text-shadow:0 4px 22px rgba(0,0,0,.35)}} .text{{text-align:center;line-height:1.25}} .boxed{{background:var(--accent);color:#111;padding:.15em .4em;text-shadow:none;border-radius:.12em}}
-.em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}}
+.em{{color:var(--accent)}} .kinetic{{text-align:center;line-height:1.08}} .kinetic .w{{display:inline-block}} .kinetic .big{{font-size:1.35em}} .kinetic .ghost{{position:absolute;inset:0;opacity:.13}} .kinetic .live{{position:relative}} .kinetic .g.big,.kinetic .ghost .big{{font-size:1.35em}}
 .image .imwrap{{width:100%;aspect-ratio:auto;overflow:hidden;position:relative}} .image img,.image video{{display:block;width:100%;height:100%}}
-.image .imwrap:not([style]) img{{height:auto}}
+.image .imwrap:not(.fixedh) img{{height:auto}}
 .frame-print .imwrap{{border:{14 * U:.0f}px solid #f6f3ea;box-shadow:{10 * U:.0f}px {16 * U:.0f}px {30 * U:.0f}px rgba(0,0,0,.45)}}
 .frame-polaroid{{background:#f6f3ea;padding:{14 * U:.0f}px {14 * U:.0f}px {64 * U:.0f}px;box-shadow:{10 * U:.0f}px {16 * U:.0f}px {30 * U:.0f}px rgba(0,0,0,.45)}}
 .frame-polaroid .cap{{position:absolute;bottom:{12 * U:.0f}px;left:0;right:0;text-align:center;color:#222;font-size:{34 * U:.0f}px}}
@@ -223,7 +224,9 @@ tl.seek(0);
     (hf / "index.html").write_text(page, encoding="utf-8")
     (hf / "hyperframes.json").write_text(json.dumps({"paths": {"assets": "assets"}, "media": {"autoProxy": True}}), encoding="utf-8")
     (hf / "meta.json").write_text(json.dumps({"id": P.dir.name, "name": P.d.get("title", P.dir.name)}), encoding="utf-8")
-    CAP.srt(P, P.p("renders", "captions.srt")) if P.words else None
+    P.p("renders").mkdir(exist_ok=True)
+    if P.words:
+        CAP.srt(P, P.p("renders", "captions.srt"))
     for w in dict.fromkeys(P.warn):
         print("  warning:", w)
     return P, hf
