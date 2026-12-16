@@ -24,6 +24,16 @@ uv pip install -q --python $Py -e "$Repo[$Extras]"     # onnxruntime-directml co
 Say "renderers (HyperFrames, three.js)"
 Push-Location $Repo; npm install --silent --no-audit --no-fund; npx hyperframes telemetry disable | Out-Null; Pop-Location
 
+Say "3D modelling (Sculta -> GLB for three.js scenes)"
+$ScSrc = Join-Path $HomeDir "sculta"; $ScBin = Join-Path $HomeDir "bin"
+if (Get-Command sculta -ErrorAction SilentlyContinue) { Write-Host "  sculta on PATH" }
+elseif (Get-Command cargo -ErrorAction SilentlyContinue) {
+  if (-not (Test-Path (Join-Path $ScSrc ".git"))) { git clone -q https://github.com/wrong-nebula/sculta.git $ScSrc }
+  Push-Location $ScSrc; cargo build -q --release; Pop-Location
+  New-Item -ItemType Directory -Force -Path $ScBin | Out-Null
+  Copy-Item (Join-Path $ScSrc "target\release\sculta.exe"), (Join-Path $ScSrc "target\release\sculta-mcp.exe") $ScBin -Force
+} else { Write-Host "  no Rust toolchain: models build with 'npx -y sculta-3d' (WASM). Native build: https://rustup.rs" }
+
 if (-not $NoModels) { Say "models"; & $Py -m studio.cli setup-models --voice --music }
 $envFile = Join-Path $HomeDir ".env"
 if (-not (Test-Path $envFile)) { "# free keys: https://www.pexels.com/api/  https://pixabay.com/api/docs/`nPEXELS_API_KEY=`nPIXABAY_API_KEY=" | Out-File -Encoding utf8 $envFile }

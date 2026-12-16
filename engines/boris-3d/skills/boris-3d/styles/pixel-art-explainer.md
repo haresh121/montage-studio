@@ -198,49 +198,18 @@ function headline(ctx, str, x, y, t, t0, size = 12) {
 // hash01(n) = a seeded hash in 0..1 (pure function, no Math.random)
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender is a fair fit for the 3D layer (sets, shadows, outlines, toon steps) and a poor fit for the HUD, decode-in headlines, photo cards and word-synced keys. Use it when the user wants to hand-edit the dioramas afterwards; do the palette snap and HUD after the Blender render.
-
-1. Scene: `scene.render.engine = 'BLENDER_EEVEE_NEXT'` (named 'BLENDER_EEVEE' in 4.1 and earlier and again in 5.x; check the name in your version). EEVEE because toon steps and Freestyle are fast there and Cycles noise ruins flat ramps.
-2. Resolution 640x360, `resolution_percentage = 100`, fps 30. `scene.render.filter_size = 0.0` (no anti-alias blur; edges stay hard). Disable bloom/ambient occlusion/motion blur.
-3. Colour management: view transform "Standard", look None, exposure 0, gamma 1. AgX or Filmic shift every palette hex; Standard keeps them literal.
-4. Camera: `sensor_fit = 'VERTICAL'`, `sensor_height = 24`, lens 33 mm (2 x atan(12/33) = 40 deg vertical). Animate a 4% lens increase (33 to 34.4 mm, Bezier ease in and out) across each shot for the push.
-5. Key light: Sun, strength 3.0, colour #ffffff, rotation pointing along (0.5, -1, -0.7), angle 0.5 deg (hard shadow). World colour = the horizon colour of the sky, strength 0.3.
-6. Materials: Principled is wrong here. Use Diffuse BSDF > Shader to RGB > Color Ramp with interpolation Constant and 5 stops at 0.0, 0.12, 0.35, 0.6, 0.85 filled with the ramp hexes (deep to top) > Material Output. Emissive parts: Emission strength 1.0 with the top colour.
-7. Outline: Freestyle on, line thickness 1.0 px (at 640 wide = 3 px at 1080p), colour #1a1c2c, edge types Silhouette, Border, Crease (crease angle 134 deg), Material boundary.
-8. Sky: a large inverted sphere with an Emission material driven by a Gradient Texture (Z) through a Constant Color Ramp (2 to 4 stops), plus the post palette snap to dither it.
-9. Fog: Mist pass (start 30, depth 50) mixed toward the horizon colour in the compositor, then palette snap dithers it.
-10. Render to PNG sequence (RGB, 8 bit, compression 15). Palette and upscale with ffmpeg: build `palette.png` (one pixel per palette colour), then `ffmpeg -framerate 30 -i f%04d.png -i palette.png -lavfi "paletteuse=dither=bayer:bayer_scale=2,scale=1920:1080:flags=neighbor" -c:v libx264 -crf 14 -pix_fmt yuv420p body.mp4`.
-11. HUD and words: burn headlines, stats and photo cards with the overlay page from K4 over `body.mp4` (or Blender text objects with Orbitron, only for a few static titles). Then `node TOOLS/mix.mjs my-video --voice audio/voice.wav --cues cues.json --mux body.mp4`.
-
-Toon ramp material (illustrative):
-
-```python
-import bpy
-def ramp_mat(name, hexes):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    nt = m.node_tree; nt.nodes.clear()
-    d = nt.nodes.new('ShaderNodeBsdfDiffuse')
-    s2r = nt.nodes.new('ShaderNodeShaderToRGB')
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.interpolation = 'CONSTANT'
-    stops = [0.0, 0.12, 0.35, 0.6, 0.85]
-    while len(cr.color_ramp.elements) < len(stops): cr.color_ramp.elements.new(0.5)
-    lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    for el, p, h in zip(cr.color_ramp.elements, stops, hexes):
-        el.position = p
-        el.color = [lin(int(h[i:i+2], 16) / 255) for i in (1, 3, 5)] + [1]
-    out = nt.nodes.new('ShaderNodeOutputMaterial')
-    nt.links.new(d.outputs[0], s2r.inputs[0]); nt.links.new(s2r.outputs[0], cr.inputs[0])
-    nt.links.new(cr.outputs[0], out.inputs[0]); return m
-ramp_mat('blue5', ['#141d4a', '#29366f', '#3b5dc9', '#5b8ff0', '#8ec5ff'])
-```
-
-Ramp colours set from Python are linear values, hence the sRGB-to-linear conversion above (hex typed into the UI picker is converted for you). With view transform Standard the render then shows the exact hex: verify one rendered pixel per ramp.
+Use it for a hardware or object close-up where the exact shape is the subject: a lens, a gearbox, an engine block,
+a satellite. The `pixel` engine has no GLB loader, so a Sculta model goes into a Route A page (K1), never into the engine.
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2).
+2. Load it in the Route A page with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js` (toolkit K2).
+3. Give it the style's flat palette colours, metallic 0: the palette snap, dithered shadows and outlines of Route A then
+   work on it like on any diorama part.
 
 ### Which route when
 
-three.js is better for this style: palette snap, dithered fog/shadows, outlines, HUD decode-ins, photo cards and word cues are all one deterministic page, and renders are faster than realtime. Pick Blender only when the user wants editable .blend dioramas or is reusing an existing Blender model; budget extra time for the ffmpeg palette pass and the separate HUD overlay, and expect less exact dithering.
+three.js is the route for this style: palette snap, dithered fog/shadows, outlines, HUD decode-ins, photo cards and word cues are all one deterministic page, and renders are faster than realtime. Use a Sculta model only when one object must have its exact real shape; it goes into a Route A page, since the pixel engine has no GLB loader.
 
 ### Shot cards
 

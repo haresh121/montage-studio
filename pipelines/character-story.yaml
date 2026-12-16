@@ -1,4 +1,4 @@
-summary: 'Stories acted by code-built characters: stick-figure figurines and chibi figurines (Blender or three.js)'
+summary: 'Stories acted by code-built characters: stick-figure figurines and chibi figurines (three.js, props modelled with Sculta)'
 best_for:
 - skits
 - what-if
@@ -12,7 +12,6 @@ styles:
 renderers:
 - engine:stickman-figurine
 - engine:animated-figurine
-- blender
 - threejs
 blocks:
 - title

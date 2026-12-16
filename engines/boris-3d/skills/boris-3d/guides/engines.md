@@ -18,7 +18,7 @@ Desktop folder. If the user unzipped the engines somewhere else, ask once where,
 `node TOOLS/engine.mjs setup <that folder>`; it is remembered for every later session.
 
 Not found and the user does not want to install them: build the style from its style file with Route A (three.js
-page) or Route B (Blender). Say once that the shipped engine would be faster and closer to the look.
+page). Say once that the shipped engine would be faster and closer to the look.
 
 ```
 <engines folder>/
@@ -122,33 +122,24 @@ convenience. Build the thing in a scene and look at it with `engine.mjs frame`; 
 | `stickman` | ms-paint-stick-figures | `stickman-explainer` | ships seed sprites; more people need drawing in code or your own sprites |
 | `recon` | 3d-reconstruction | `recon-reconstruction` | two looks; map, terrain and model fetch scripts are optional |
 | `lowpoly` | low-poly-shorts | `lowpoly-shorts` | large asset library (characters, animation clips, sets, props, sounds) |
-| `toon` | 3d-cartoon-shorts-threejs | `toon-shorts` | cartoon cast, painted faces, dressed sets |
+| `toon` | 3d-cartoon-shorts-threejs | `toon-shorts` | cartoon cast, painted faces, dressed sets; "cinematic" = its Cinema look |
 | `stickstory` | stick-stories | `stickstory-videos` | silhouette cast, layered sets |
 | `paper-editorial` | editorial-paper-collage | `paper-editorial-video` | boards, halftone pictures, text animators |
 | `roblox` | roblox-style-story-shorts | `roblox-story-shorts` | brings its own page: the same commands work, `check` does not apply |
 | `starter` | (none) | `starter-style` | a plain base engine for building a new look of your own |
-| `toon-blender` | 3d-cartoon-shorts-blender | `blender-toon-shorts` | optional Blender pack, runs in Blender: see below |
 
 Each style file has a section "Route 0: the shipped engine" with that engine's settings, reading order and limits.
 
-## The Blender cartoon engine
+## Sculta models in an engine
 
-It is a separate, optional download (large) and runs in Blender, not in the page host.
+When a shot needs an object the engine's kit does not have (a machine, a gear train, an instrument, a building, a
+vessel), model it in Sculta and load the GLB: toolkit K2 has the steps. `engine.mjs` serves the project folder before
+the engine's own files, so `assets/models/<name>.glb` is always reachable.
 
-```
-node TOOLS/blender-engine.mjs setup <the unzipped boris-3d-blender-pack folder>    # once
-node TOOLS/blender-engine.mjs where          # shows the engine, the Blender and the Python it found
-node TOOLS/engine.mjs new toon-blender my-video
-node TOOLS/blender-engine.mjs frame my-video --t 1.5 --scale 0.5 --samples 16
-node TOOLS/blender-engine.mjs check my-video
-node TOOLS/blender-engine.mjs render my-video --audio out/mix.m4a
-```
-
-It needs Blender 5.x (the engine sets options that 4.x does not have) and a Python 3 with Pillow for the face
-drawings. Pass `--blender <path>` or set `BORIS_BLENDER` when Blender is not in the usual place. With a Blender MCP
-connection the same engine scripts can be executed inside the open Blender in small blocks; the engine card in the
-Blender cartoon style file gives the order. Renders are slow compared with the page engines: do the test frame at
-half scale and low samples, time it, and say how long the full film will take before starting.
+- `recon`: `await setup({ models: { key: 'assets/models/<name>.glb' } })` in the first scene file, then `model(key, o)`.
+- `lowpoly`, `toon`, `stickstory`: `GLTFLoader` from `../vendor/jsm/loaders/GLTFLoader.js` with top-level `await` in
+  the scene file, then clone the scene into `S.add()` in `build(S)`.
+- Other engines have no GLB loader: build that shot as a Route A page.
 
 ## The standalone packs
 
@@ -163,6 +154,6 @@ voice, caption and mix tools of this skill work with every pack.
 
 Before release, each page engine (`flat`, `toon`, `lowpoly`, `pixel`, `roblox`, `stickstory`, `starter`,
 `paper-editorial`, `stickman`, `newspaper-collage`, `recon`) rendered its sample through `engine.mjs` on a Mac with
-no app present. The Blender cartoon runner and the standalone packs were packaged from working sources but were not
+no app present. The standalone packs were packaged from working sources but were not
 run again through these tools: expect one extra round of fixes on the first run, and tell the user so if they ask
 how sure the result is.

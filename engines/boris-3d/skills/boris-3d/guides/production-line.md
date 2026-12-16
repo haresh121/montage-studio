@@ -11,7 +11,7 @@ then render.
 Read the request and fill this in without asking, from the request and the style file's defaults:
 
 ```
-Style:      <style name>            Route: <shipped engine | three.js page | Blender MCP>
+Style:      <style name>            Route: <shipped engine | three.js page> (+ Sculta models)
 Format:     <1080x1920 | 1920x1080>, <30> fps, <seconds> s
 Topic:      <one line>              Angle: <the one idea the viewer leaves with>
 Voice:      <user recording | local TTS | none>, <words per minute>
@@ -70,7 +70,7 @@ A table, one row per shot, built from `words.json`:
 - Shipped engine route: read `guides/engines.md`, then the engine's own skill folder; write scene files against the
   engine and drive it with `TOOLS/engine.mjs`.
 - three.js page route: K1 plus the style file's "Route A".
-- Blender MCP route: K2 plus the style file's "Route B".
+- Sculta models: K2 plus the style file's "Route B".
 
 Order inside the build, on every route: sets and layout, then characters and props, then light, then camera moves,
 then acting and element animation, then text, then the finishing passes. Build the hero shot first, completely,

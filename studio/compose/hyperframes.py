@@ -1,7 +1,7 @@
 """project.json -> HyperFrames composition (PROJ/hf/index.html) -> MP4.
 
 Scenes are absolute-timed clips on one root timeline. A scene is either built from blocks in HTML, or a pre-rendered
-clip from another renderer (Blender, three.js, cairo engines, Manim, footage) placed as a <video> layer, with blocks on
+clip from another renderer (three.js, cairo engines, Manim, footage) placed as a <video> layer, with blocks on
 top. Captions, flash layer and the final mix sit above everything.
 """
 import json, os, shutil, subprocess, sys
@@ -106,7 +106,7 @@ def build(proj):
         a, z = max(0.0, s["_t0"] - d_in / 2), s["_t1"] + d_out / 2
         c = B.Ctx(P, s, uid, js, css, assets)
         inner = bg_html(c, s, st)
-        if s.get("renderer", "html") != "html":  # pre-rendered clip (Blender, three.js, engines, Manim, footage)
+        if s.get("renderer", "html") != "html":  # pre-rendered clip (three.js, engines, Manim, footage)
             clip = s.get("clip") or f"clips/{s['id']}.mp4"
             assets.add("__clip__" + clip)
             inner += (f'<video id="v_{s["id"]}" class="clip layer full" muted src="{clip}" data-start="{a:.3f}" data-duration="{z - a:.3f}" '

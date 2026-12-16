@@ -202,45 +202,14 @@ function makePaper(W, H, rnd) {
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Grease Pencil gives real ink lines with draw-on and boil, but watercolour washes and paper multiply are weak. Use it
-when the user wants a Grease Pencil workflow or hand-drawn tablet strokes; keep it to this recipe:
-
-1. Scene "InkWash": 1920 x 1080, 30 fps, EEVEE. Colour management **Standard** (paper and ink hex values must hold;
-   AgX desaturates the washes), look None.
-2. Camera "Cam": Orthographic, ortho scale 19.2 (1 unit = 100 px), looking along +Y at the drawing plane y = 0.
-3. Paper: a plane "Paper" 19.4 x 11 units behind the drawing (y = 0.5), Emission shader: Noise Texture (scale 3,
-   detail 8) and a second Noise (scale 400) mixed into base `#f4ecdb` at 4 % and 3 %, strength 1. A Wikimedia Commons
-   public-domain paper scan works too (record the credit).
-4. Ink: Grease Pencil object "Ink" with a stroke material in `#231c18`, line radius about 0.016 units (3.2 px wide).
-   Draw strokes from Python point lists (the same shapes you would give the canvas route), one layer per scene.
-5. Boil: Noise modifier on the GP object, position factor about 0.015 units, noise scale 0.1, with its step / random
-   step set to 3 frames (Blender 4.3+ uses Grease Pencil v3 and renamed many modifier properties: check the names in
-   your version).
-6. Draw-on: Build modifier, mode Sequential, transition Grow, timing by frame range per layer so each stroke starts on
-   its word's frame (`round(word.s * 30)`).
-7. Washes: Grease Pencil fill materials at alpha 0.35 to 0.5 with a Noise texture on the fill, or mesh planes cut to
-   the shape with a Principled shader (alpha 0.5, blend Alpha Blended). True multiply glazing is not available in
-   EEVEE materials; overlap two half-alpha fills instead.
-8. Render PNG frames, encode, then `node TOOLS/mix.mjs my-video --voice audio/voice.wav --mux out/blender.mp4`.
-   Captions, if any, with the overlay page (see K4).
-
-```python
-import bpy
-gp = bpy.data.objects.get("Ink")
-for m in gp.modifiers:                       # report modifier types and property names in this Blender version
-    print(m.name, m.type, [p.identifier for p in m.bl_rna.properties][:40])
-scene = bpy.context.scene
-scene.render.resolution_x, scene.render.resolution_y, scene.render.fps = 1920, 1080, 30
-scene.view_settings.view_transform = 'Standard'
-```
+Not used. Every picture is ink strokes and washes drawn in code on paper; there is no 3D object to model.
 
 ### Which route when
 
-Route A is clearly better: the wobble, boil, multiply washes with dark edges, paper and simulations are a few
-dozen lines of canvas code, any frame renders on its own, and the preview sheet catches overlaps fast. Choose Route B
-only if the user wants to draw strokes by hand on a tablet or already lives in Grease Pencil; accept flatter washes.
+Route A is the route: the wobble, boil, multiply washes with dark edges, paper and simulations are a few
+dozen lines of canvas code, any frame renders on its own, and the preview sheet catches overlaps fast.
 
 ### Shot cards
 

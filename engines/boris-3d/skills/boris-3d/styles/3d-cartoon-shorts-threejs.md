@@ -281,20 +281,23 @@ function drawCaption(ctx, t, W, H) {
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-S08 ("3D cartoon shorts (Blender)") is the full Blender recipe for this look; keep this chapter's Cast, Stages, Motion law, Words on screen and Sound unchanged (same metres, same face table, same frame timings at 30 fps). What differs from the three.js build:
-1. EEVEE, 30 fps, view transform "Standard" (not AgX or Filmic: the palette must land on its hex values).
-2. Outlines: Solidify modifier with flipped normals, thickness 0.017 m on head and torso (0.0045 limbs), an ink #2a1d17 material with backface culling; or Line Art at 2 to 4 px for props.
-3. Faces: the same 512x512 drawings saved as PNGs, planar-mapped along the head's local +z, swapped by keyframing the image with constant interpolation.
-4. DOF: camera DOF focused on an empty at the eyes, f-stop about 2.0 to 2.8 for CU/MCU, 8 to 11 for wides (Clean: double it).
-5. Bloom: EEVEE Legacy Bloom (threshold 0.82) or, in newer versions, the compositor Glare node (Bloom or Fog Glow, threshold 0.82); check the name in your version. Vignette via Ellipse Mask + Blur + multiply in the compositor.
-6. Keys: Bezier ease-out for the 2 to 6 frame moves, Constant for every hold.
-7. Captions burnt afterwards with the overlay page (K4), then `node TOOLS/mix.mjs` with `--mux`.
+Use it for an object the prop kit does not have and the story needs exactly: a machine with real gears, an
+instrument, a vessel, a building seen from outside. Never for people: the cast comes from the engine.
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2).
+2. Load it at the top of the scene file with the engine's GLTFLoader (toolkit K2), clone it in `build(S)` and `S.add()` it.
+3. Match the look: chunky shapes with rounded edges (`bevel(all, w, segs=2)`), saturated colours, metallic 0.3 or
+   lower. Give it the ink outline with `outlineAll(group, '#2a1d17', w, 1.2)` from `../engine.js` (w about 0.8 % of its size).
+4. Name the moving parts in the script (`lid = ...`, `arm = ...`) and turn them in `update` with `getObjectByName`.
+
+"Make it cinematic" stays on this engine: the Cinema look (`settings.look: 'cinema'`), a mood rig
+(`S.light('sunset' | 'night' | 'bulb' | 'interior')`, see the engine's `references/style.md`), focus racks to the eyes
+with `S.focus`, a wider aperture in close-ups (`S.dof({ aperture: .16 })` to `.2`), and `S.grade` for the colour.
 
 ### Which route when
 
-three.js is better for this style: faces, word-keyed acting, the creep and the post chain are code that runs as a pure function of t, so a fix is one edit and one preview frame, and nothing beyond the tools must be installed. Pick Blender (S08) when the user already runs Blender with MCP, wants richer shadows and ambient occlusion, or owns assets to reuse.
+three.js is the route for this style: faces, word-keyed acting, the creep and the post chain are code that runs as a pure function of t, so a fix is one edit and one preview frame, and nothing beyond the tools must be installed. Film light, depth of field and soft shadows come from the engine's own settings (Cinema look, light rigs, `S.focus`, `S.dof`, `S.grade`). Add a Sculta model only when an object needs an exact shape the prop kit lacks.
 
 ### Shot cards
 
@@ -371,6 +374,70 @@ Motion: holds dead still, no camera stops.
 Words on screen: 1 to 2 white words, 72 px heavy sans, black stroke 14 px, centred at 70.5 %; the gate's face above 66 % of the height.
 Sound: a click as the coin goes in, a whoosh on the dive, a thud when the gate flips.
 Checks: show me 6 consecutive frames around the panel opening and one frame at 7.0 s before rendering.
+~~~
+
+#### P33 Whole cinematic cartoon short
+
+- Makes: a complete 40 to 45 s vertical 3D cartoon short with narration, quoted lines and captions, in film light
+- Route: three.js (toon engine, Cinema look; the lamp as a Sculta model)
+- Settings: 1080x1920, 30 fps, ~42 s, full-size render, Cinema look, rigs `interior` (day) and `night`, DOF aperture 0.16 in close-ups
+
+~~~text
+Make a 42-second vertical 3D cartoon short about [TOPIC: why a small-town lighthouse keeper kept a second, secret lamp]. Write a narration of about 110 words with two short quoted lines, voice it, time every word.
+Look: 1080x1920, 30 fps, the toon engine's Cinema look. Original big-headed cartoon characters (head sphere radius 0.245 m on a bean torso, no neck, stick limbs, mitten hands), painted ink faces that swap on the stressed word, warm ink outlines. Soft key and rim light, depth of field on the speaking head (aperture 0.16 in close-ups, 0.12 in wides), bloom on every lamp, vignette, faint grain.
+Scene / Shots: two sets: a cluttered lamp room by day (warm sun through the window, the `interior` rig) and the same room at night (the `night` rig: blue moonlight, one warm lantern). Shelves full, one foreground object per shot. The keeper's lamp is a Sculta model (a lantern housing with a ribbed lens, metallic 0.3 or lower) loaded as a GLB and outlined in ink. Three characters, one strong shirt colour each (#1e6a6a, #8c2f2a, #c08a1e). One sentence = one shot, about 15 to 20 framings.
+Motion: the camera never stops: creep in holds, reaction pushes, a 10-frame dissolve on the time jump. Faces change on the stressed word, gestures 3 to 5 frames earlier, focus racks to the speaker.
+Words on screen: 1 to 3 word white captions drawn by the engine, 70 % down the frame.
+Sound: warm narrator about 160 words per minute, sparse soft SFX (whoosh on long moves, pop on face takes), no music, about -14 LUFS.
+Checks: show me the lamp's Sculta preview and the cast lineup, then test frames at 2.0 s and in the night set before the full render; no limb inside any object, no floating sitter.
+~~~
+
+#### P34 Two on a bench
+
+- Makes: a 7 s seated two-character dialogue beat at dusk with one reaction take
+- Route: three.js (toon engine, Cinema look)
+- Settings: 1080x1920, 30 fps, 7 s, full-size render, `sunset` rig, two-shot then MCU, DOF aperture 0.12 then 0.18
+
+~~~text
+Make a 7-second vertical 3D cartoon shot: two original toon characters sit side by side on a low wooden bus-stop bench at dusk; one says a line that surprises the other.
+Look: the toon cast (head radius 0.245 m, bean torso, stick limbs, mitten hands, painted ink faces). Left: plum #5a3f7a cardigan, grey bun; right: mustard #c08a1e raincoat, dark brown hair #2e180b. Cinema look with the `sunset` rig: low warm sun from screen left, cool fill, a rim from behind, the shelter's tube light overhead blooming. Background: a timetable board, a bin, a lamp post, soft out-of-focus shopfronts with invented signs.
+Scene / Shots: both seated with the engine's sit (hips on the seat top, feet flat on the pavement). Framing 1 (0.0 s): two-shot MS, 15 degrees right of centre, both faces visible. Framing 2 (4.2 s): MCU on the listener, focus racked to his eyes, aperture 0.18.
+Motion: she turns her head to him and says [LINE: "I sold the house. Yesterday."]; her face swaps on the stressed words (no lip-sync), with a small nod. On "Yesterday" he blinks, then a surprised take: ring eyes 2 frames before the word and a 10 % reaction push. Hands rest on laps, never inside the thighs. The camera creeps in holds.
+Words on screen: the quoted line in 1 to 3 word captions drawn by the engine.
+Sound: her voice warm and dry, distant bus hiss, a soft pop on the take.
+Checks: frames at 1.0 s and 4.8 s first, then `engine.mjs check --layout`; no leg inside the bench, no hip floating over the seat.
+~~~
+
+#### P35 Night laundromat interior
+
+- Makes: a 9 s lit night interior with a slow truck, practical lights and a lonely character
+- Route: three.js (toon engine, Cinema look; washers and dryers as Sculta models if the prop kit has none)
+- Settings: 1080x1920, 30 fps, 9 s, full-size render, `night` rig lifted plus practicals, wide then long-lens CU, DOF aperture 0.18 on the CU
+
+~~~text
+Make a 9-second vertical 3D cartoon shot: a 24-hour laundromat at 2 a.m., one original toon character waits alone on a plastic chair while a single dryer spins.
+Look: the toon cast (head radius 0.245 m, painted ink face), teal #1e6a6a hoodie, grey slippers. Cinema look. The night is blue-violet and BRIGHT, not realistic: the `night` rig lifted, and the practicals carry the key: tube panels on the ceiling (two of three on), the dryer window glowing #ffb466, a vending machine glowing #5ee0ff, a neon OPEN sign, all blooming. A big street window: wet street, one passing car light.
+Scene / Shots: a 6 x 4 x 2.7 m room with all four walls: 8 washers and 4 dryers (one Sculta model each, with a round door window and a named drum part, cloned in a row), a folding table with a basket and a lost sock, a notice board with invented flyers, a coin changer, a mop bucket as foreground object. Framing 1 (0.0 s): wide, eye 1.4 m high, trucking 1.2 m right over 4 s. Framing 2 (5.0 s): long-lens CU, the dryer window a soft orange disc behind the head.
+Motion: the drum turns once per 1.5 s; the character's eyes follow it, one slow blink at 3.0 s, a sleepy face at 6.5 s; otherwise still.
+Words on screen: none, or [CAPTION: "Two a.m. Again."] drawn by the engine.
+Sound: dryer hum, a coin drop at 2.2 s, distant rain, no music.
+Checks: frames at 1.0 s and 6.0 s at `--scale 0.4` first; the wide must read bright at phone size.
+~~~
+
+#### P36 Doorway entrance reveal
+
+- Makes: a 6 s entrance: a character walks in through a real door, the camera flies from a wide to an MCU on the word
+- Route: three.js (toon engine, Cinema look)
+- Settings: 1080x1920 or 1920x1080, 30 fps, 6 s, full-size render, `interior` rig with morning sun, wide then MCU, DOF aperture 0.18 on the MCU
+
+~~~text
+Make a 6-second 3D cartoon shot, [FORMAT: vertical 1080x1920], of an original toon baker bursting into a small bakery kitchen with big news, landing on the word [WORD: "gone"] at 4.0 s.
+Look: the toon cast (head radius 0.245 m, painted ink face), brick red #8c2f2a apron over a cream shirt, a chef hat. Cinema look: morning sun through a real window making pane shapes on the floury floor, a cool fill, a rim, the oven glow blooming. Dense dressing: loaf racks, flour sacks, a scale, hanging pans, a chalkboard with invented prices, a calendar, a blurred foreground rolling pin.
+Scene / Shots: a real door opening; the leaf swings open over 8 frames as he enters. Framing 1 (0.0 s): wide, eye 1.3 m high, door on the left third. He walks 1.6 m to the counter in 1.3 s, 0.45 m clear of the furniture. Framing 2 lands at 3.95 s: MCU, focus on his head.
+Motion: hands up and wide with a 3-frame anticipation 4 frames before the word; a shocked face ON the word; creep in holds.
+Words on screen: 1 to 3 word captions drawn by the engine.
+Sound: door bang, quick footsteps, a soft whoosh under the camera move, his shout.
+Checks: frames at 0.3 s, 2.0 s and 4.1 s first; the camera never ends inside the door leaf, arms never pass through the counter.
 ~~~
 
 ### Known traps

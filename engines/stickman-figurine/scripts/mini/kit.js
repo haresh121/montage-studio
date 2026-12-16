@@ -1,6 +1,8 @@
 // Tabletop Miniature kit (three.js r187): toy-scale props, studio light, tilt-shift post pass, camera helpers.
 // Units: 1 = 1 cm of tabletop. A tiny worker is ~2.2 tall. Everything is plastic/clay toy material.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const W = 1080, H = 1920;
 export const rand = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -44,6 +46,7 @@ export function stage(canvas, { bg = 0xf3e6d6, table = '#c08a5a', sun = [30, 60,
   scene.add(key, new THREE.HemisphereLight(0xdfeaff, 0x7a5a3a, 1.1));
   if (table !== null) { const tbl = mesh(new THREE.PlaneGeometry(2400, 1200), new THREE.MeshStandardMaterial({ map: woodTex(table), roughness: 0.6 }), { cast: false });
   tbl.material.map.repeat.set(24, 12); tbl.rotation.x = -Math.PI / 2; tbl.position.x = 400; scene.add(tbl); }  // table: null = no desk (figure stories)
+  scene.userData.renderer = renderer;  // for envLight()
   return { renderer, scene, cam, key };
 }
 
@@ -182,3 +185,24 @@ export function screenBox(obj, cam) {
   return [Math.max(0, x0), Math.max(0, y0), Math.min(W, x1), Math.min(H, y1)];
 }
 export function focusY(target, cam) { const p = target.clone().project(cam); return (p.y + 1) / 2; } // uv.y of a world point
+
+// ---------------------------------------------------------------- Sculta models (models/<name>.sculta -> assets/models/<name>.glb)
+// const prop = await K.glb('assets/models/mug.glb', { height: 3 }); prop.position.set(x, 0, z); scene.add(prop);
+// Paths are relative to the project folder. Part names from the .sculta file are kept: prop.getObjectByName('handle').
+// The model's lowest point sits at y = 0 and it is centred on x/z. Without an environment map metal reads almost black,
+// so metalness is capped at maxMetal (default 0.3); call K.envLight(scene) once to light real metal and keep it.
+const _glb = new Map();
+export async function glb(url, { height, shadows = true, maxMetal = 0.3 } = {}) {
+  if (!_glb.has(url)) _glb.set(url, new GLTFLoader().loadAsync('/' + url.replace(/^\/+/, '')));
+  const src = (await _glb.get(url)).scene.clone(true), g = new THREE.Group(); g.add(src);
+  src.traverse((m) => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = shadows;
+    if (maxMetal != null && m.material && m.material.metalness > maxMetal) { m.material = m.material.clone(); m.material.metalness = maxMetal; } });
+  let b = new THREE.Box3().setFromObject(src); const h = b.max.y - b.min.y;
+  if (height && h > 0) { src.scale.setScalar(height / h); b = new THREE.Box3().setFromObject(src); }
+  const c = b.getCenter(new THREE.Vector3()); src.position.sub(new THREE.Vector3(c.x, b.min.y, c.z));
+  return g;
+}
+/** Soft studio reflections (RoomEnvironment) for metal and glossy parts; k = strength. */
+export function envLight(scene, k = 0.4) {
+  const pm = new THREE.PMREMGenerator(scene.userData.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = k; return scene.environment;
+}

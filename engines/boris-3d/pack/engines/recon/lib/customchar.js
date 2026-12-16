@@ -46,7 +46,7 @@ for (const s of ['l', 'r']) { Object.assign(PARENT, { [`clavicle_${s}`]: 'spine_
   for (const f of FINGERS) Object.assign(PARENT, { [`${f}_01_${s}`]: `hand_${s}`, [`${f}_02_${s}`]: `${f}_01_${s}`, [`${f}_03_${s}`]: `${f}_02_${s}` }); }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// bone names -> ours (Mixamo, UE4/UE5, Unity Humanoid / VRoid, Rigify / Blender metarig, CC / iClone, Daz, 3ds Max Biped)
+// bone names -> ours (Mixamo, UE4/UE5, Unity Humanoid / VRoid, Rigify metarig, CC / iClone, Daz, 3ds Max Biped)
 // ---------------------------------------------------------------------------------------------------------------------
 const PREFIX = /^(?:mixamorig\d*[_:]?|cc_base_|def[-_.]|org[-_.]|mch[-_.]|j_bip_|j_|bip0*1[ _]|bip[ _]|valvebiped\.bip01_|b_|bn_|jnt_|bone_|rig_|sk_)/i;
 /** What a bone name stands for: { base: our bone base | 'hips' | 'spine' | 'neck' | 'head', side: 'l'|'r'|null, seg, extra } */

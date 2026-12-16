@@ -6,7 +6,7 @@ and word-highlight captions in a reserved band. Good for "why does X happen" sci
 explainers. Typical length 30 to 90 s in 9:16 (1080 x 1920), or 1 to 6 min in 16:9 (1920 x 1080). 8 to 14 scenes,
 a new scene every 3 to 6 s, a visual event on nearly every spoken beat.
 **Best route:** three.js harness with a plain 2D canvas (the look is pure flat vector; exact clipping and easing are
-trivial in code and impossible to get as tight in Blender).
+trivial in code).
 
 ### Fingerprint
 
@@ -217,54 +217,16 @@ function caption(ctx, t, y) {
 (`textAlign = 'left'`; a 7 px outline needs `lineWidth = 14` because half the stroke sits under the fill. For a smoother
 highlight, draw the white word, then the yellow word on top with `globalAlpha = a`.)
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender can do this look, but every pop, wipe and cut-shading band is more work than in code. Shortest workable recipe:
-
-1. New scene "FlatShort". Resolution 1080 x 1920 (or 1920 x 1080), 100 %, 30 fps. Render engine EEVEE (no lighting is
-   needed; Workbench also works for previews). Colour management view transform **Standard** (AgX or Filmic would
-   wash the hex palette out), look None, exposure 0, gamma 1.
-2. Camera "Cam": type Orthographic, ortho scale 19.2 for landscape (1 unit = 100 px) or 19.2 with sensor fit
-   Vertical for 9:16; at (0, -10, 0) looking down +Y, or top-down at z 10. Keyframe the 5 % push as ortho scale x
-   0.952 over each shot with Sine easing.
-3. World colour black, strength 0. Backgrounds = a plane with a two-stop vertical gradient (Texture Coordinate >
-   Separate XYZ > Color Ramp > Emission strength 1).
-4. Every shape is a curve or mesh with an Emission shader (strength 1, colour from the palette). Cut shading: duplicate
-   the form ("Pill_Shade", colour x 0.8, behind), and on the lit copy use a Boolean INTERSECT with a copy shifted
-   -0.06 x / +0.06 z (6 px toward top-left). Keep 1 unit = 100 px so labels >= 0.44 units tall.
-5. Text: Text objects with Inter 800 loaded from a local file, extrude 0, Emission white; outlines = a second text
-   object with offset 0.07 in ink `#1b1238` behind it.
-6. Character: an armature (hips, spine, head, arm and leg chains) with capsule meshes parented with bone parenting;
-   pose with keyframes, F-curve interpolation Back (overshoot) for pops, Bezier ease for poses. Follow-through: add a
-   Damped Track or just offset the forearm keys 2 to 3 frames later than the upper arm.
-7. Pops: scale keyframes 0 > 1.12 > 1.0 at frames 0, 5, 8 from the word's frame (`round(word.s * 30)`).
-8. Grain and vignette in the compositor: Ellipse Mask (width 1.1, height 0.62 for 9:16) > Blur 200 > Mix Multiply at
-   factor 0.16 for the vignette; a Noise texture (scale 600) at factor 0.07 for grain (check node names in your
-   version; the compositor node set changed in Blender 5).
-9. Render PNG frames to `my-video/frames/`, encode to an mp4 with ffmpeg, then
-   `node TOOLS/mix.mjs my-video --voice audio/voice.wav --music audio/music.mp3 --cues cues.json --mux out/blender.mp4`.
-   Burn captions afterwards with the overlay page (see K4); do not build 200 caption text objects.
-
-```python
-import bpy
-def flat_mat(name, hexcol):
-    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    e = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial')
-    rgb = [int(hexcol[i:i+2], 16) / 255 for i in (1, 3, 5)]
-    e.inputs['Color'].default_value = (*[c ** 2.2 for c in rgb], 1)   # sRGB hex -> linear
-    e.inputs['Strength'].default_value = 1.0
-    nt.links.new(e.outputs[0], o.inputs[0]); return m
-bpy.context.scene.view_settings.view_transform = 'Standard'
-yellow = flat_mat('Hero_Yellow', '#ffcd1a'); yellow_shade = flat_mat('Hero_Yellow_Shade', '#cca414')
-```
+Not used. The look is flat vector shapes on a 2D canvas. A shape that must turn in 3D for a moment (a cell that
+rotates, a phone that flips) is drawn in code; only if it really needs an exact 3D form, model it in Sculta (toolkit
+K2) and render that one shot as a Route A page.
 
 ### Which route when
 
-Pick Route A for almost every flat short: exact clipping for the cut shading, word-timed pops in one line each, and
-the preview sheet makes snap checks cheap. Pick Route B only if the user already has a rigged Blender character or
-wants the shapes to turn in 3D for a moment (a cell that rotates, a phone that flips); even then, do captions and the
-mix with the tools.
+Pick Route A for every flat short: exact clipping for the cut shading, word-timed pops in one line each, and
+the preview sheet makes snap checks cheap.
 
 ### Shot cards
 

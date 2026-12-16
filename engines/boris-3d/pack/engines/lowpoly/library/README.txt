@@ -84,8 +84,9 @@ ADDING NEW FINDS (so nothing is ever downloaded twice)
   3. Licence gate: CC0, public domain or CC-BY (3.0/4.0) only. Reject NC, ND, SA, 'free for personal use', Mixamo,
      anything unclear. CC-BY needs credit_text (exact line for the description).
   4. Process to GLB (tools/build/process.mjs processModel(): strips cameras/lights/extra maps, webp textures, bottom-centre
-     origin, scale, quantize) - FBX/OBJ/.blend go through Blender headless first (tools/build/fbx2glb.py, obj2glb.py,
-     blend2glb.py; blender -b --factory-startup --disable-autoexec -P ...).
+     origin, scale, quantize). GLB/GLTF only. An OBJ or STL prop goes through Sculta first: load("file.obj") in a
+     models/<name>.sculta, built to GLB by engines/sculta/build.py (geometry and plain colours, no textures or rigs).
+     FBX and .blend are not accepted: find a GLB version of the model.
   5. lib.add(entry, file): copies into <kind>s/<id>.glb (or entry.file), hashes it, appends to index.json, rebuilds
      CREDITS.json. Same file content already indexed -> returns the existing entry instead of adding a copy.
      Required: id ([a-z0-9_.-]), kind (character|animation|animal|prop|set|texture|vehicle), name, tags, licence

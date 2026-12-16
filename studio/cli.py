@@ -10,7 +10,8 @@
   studio music PROJ [--source stable-audio|minimax|library|none]
   studio mix PROJ
   studio research ...                   images/news/stock/video search, get, cut, credits (see studio research -h)
-  studio clips PROJ [--only s3]         render non-HTML scenes (Blender, three.js, engines, Manim, footage)
+  studio models PROJ [--only gear]     Sculta 3D models: models/*.sculta -> assets/models/*.glb (+ .png preview)
+  studio clips PROJ [--only s3]         render non-HTML scenes (three.js + Sculta models, engines, Manim, footage)
   studio frames PROJ                    style frames: one still per scene -> PROJ/styleframes.jpg
   studio render PROJ [--quality draft|looks|delivery]
   studio review PROJ                    checks on the final video -> PROJ/renders/review.md
@@ -48,6 +49,7 @@ def _run(argv):
     s = sp.add_parser("music-plan"); s.add_argument("proj"); s.add_argument("--base"); s.add_argument("--key"); s.add_argument("--bpm", type=int)
     s = sp.add_parser("music"); s.add_argument("proj"); s.add_argument("--source"); s.add_argument("--seed", type=int, default=0)
     s = sp.add_parser("mix"); s.add_argument("proj")
+    s = sp.add_parser("models"); s.add_argument("proj"); s.add_argument("--only")
     s = sp.add_parser("clips"); s.add_argument("proj"); s.add_argument("--only")
     s = sp.add_parser("frames"); s.add_argument("proj")
     s = sp.add_parser("render"); s.add_argument("proj"); s.add_argument("--quality", default="looks"); s.add_argument("--start", type=float); s.add_argument("--end", type=float)
@@ -94,6 +96,11 @@ def _run(argv):
         from .audio import music; return music.run(a.proj, a.source, a.seed)
     if a.cmd == "mix":
         from .audio import mix; return mix.run(a.proj)
+    if a.cmd == "models":
+        from .project import Project
+        from .render import clips
+        n = clips.models(Project(a.proj), force=True, only=a.only.split(",") if a.only else None)
+        print(f"{n} model(s) built"); return
     if a.cmd == "clips":
         from .render import clips; return clips.run(a.proj, a.only)
     if a.cmd == "frames":

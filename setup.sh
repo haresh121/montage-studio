@@ -30,6 +30,16 @@ say "renderers (HyperFrames, three.js)"
 (cd "$REPO" && npm install --silent --no-audit --no-fund)
 (cd "$REPO" && npx hyperframes telemetry disable >/dev/null 2>&1 || true)
 
+say "3D modelling (Sculta -> GLB for three.js scenes)"
+SCULTA_SRC="${SCULTA_SRC:-$HOME_DIR/sculta}"; [ -x "$HOME/src/sculta/target/release/sculta" ] && SCULTA_SRC="$HOME/src/sculta"
+if command -v sculta >/dev/null; then echo "  sculta on PATH: $(sculta --version)"
+elif command -v cargo >/dev/null; then
+  [ -d "$SCULTA_SRC/.git" ] || git clone -q https://github.com/wrong-nebula/sculta.git "$SCULTA_SRC"
+  [ -x "$SCULTA_SRC/target/release/sculta" ] || (cd "$SCULTA_SRC" && cargo build -q --release)
+  mkdir -p "$HOME_DIR/bin"; ln -sf "$SCULTA_SRC/target/release/sculta" "$HOME_DIR/bin/sculta"; ln -sf "$SCULTA_SRC/target/release/sculta-mcp" "$HOME_DIR/bin/sculta-mcp"
+  echo "  $("$HOME_DIR/bin/sculta" --version) (native, $SCULTA_SRC)"
+else echo "  no Rust toolchain: models build with 'npx -y sculta-3d' (WASM, Node 18+). For the native build install Rust: https://rustup.rs"; fi
+
 say "models (4-bit on Apple Silicon)"
 if [[ " $* " != *" --no-models "* ]]; then
   "$PY" -m studio.cli setup-models --voice --music $([[ " $* " == *" --minimax "* ]] && echo --minimax)

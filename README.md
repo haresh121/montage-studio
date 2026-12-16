@@ -1,7 +1,7 @@
 # montage-studio
 
 A video studio Claude directs, where **every frame is built with code or comes from real footage** - no AI-generated
-video or images. Inspired by OpenMontage's agent-as-director idea, rebuilt on HyperFrames, Blender, three.js, Manim
+video or images. Inspired by OpenMontage's agent-as-director idea, rebuilt on HyperFrames, three.js + Sculta (3D modelling), Manim
 and Python.
 
 ```
@@ -19,8 +19,8 @@ Approval gates at proposal, script, scene plan, style frames and final (see `DIR
 | NVIDIA (Win/Linux) | setup adds CUDA | ONNX Runtime CUDA | 4-bit ONNX (CUDA) |
 | CPU only | same | ONNX Runtime CPU (slow) | 4-bit ONNX, ~1x real time |
 
-Needs ffmpeg and Node 20+ (setup installs them on Mac via Homebrew and on Windows via winget). Blender is optional
-(3D falls back to three.js). Everything lands in `~/.montage-studio` (venv, models, voices, sound kit, `.env`).
+Needs ffmpeg and Node 20+ (setup installs them on Mac via Homebrew and on Windows via winget). Setup also builds [Sculta](https://github.com/wrong-nebula/sculta) (3D
+modelling to GLB) when Rust is installed, otherwise models build through `npx sculta-3d`. Everything lands in `~/.montage-studio` (venv, models, voices, sound kit, `.env`).
 Optional free stock keys in `~/.montage-studio/.env`: `PEXELS_API_KEY`, `PIXABAY_API_KEY`.
 
 ## Use with Claude
@@ -39,10 +39,10 @@ studio render myvid && studio review myvid && studio thumb myvid "*WHY* THE SKY 
 - `studio/` - CLI and engine: timeline (`project.py`), audio (Maya 2 voice + cloning, word timing, scene-aware score,
   mix to -14 LUFS), research (Wikimedia, Openverse, Library of Congress, NASA, Chronicling America, Pexels, Pixabay,
   CC music, AI cut-outs, credits), compose (HyperFrames page, 29 block types, 12 caption styles, 30 flat icons, maps without GIS),
-  render (Blender, three.js, Manim, footage with face tracking, Playwright screen capture), review.
+  render (three.js with Sculta models, Manim, footage with face tracking, Playwright screen capture), review.
 - `pipelines/` - 21 pipelines (incl. tech-brief: flat paper tech news; build-up-3d: fix one problem at a time in a
   3D toy room); `styles/` - 10 looks; `engines/` - whole-video formats (Vox editorial, infinite zoom,
-  tabletop miniature, stickman & animated figurines, case-file, Boris 3D with 15 styles); `fonts/` (incl. Noto Sans for
+  tabletop miniature, stickman & animated figurines, case-file, Boris 3D with 14 styles); `fonts/` (incl. Noto Sans for
   9 Indian scripts); `data/maps/` (Natural Earth via world-atlas).
 
 ## Licences of parts

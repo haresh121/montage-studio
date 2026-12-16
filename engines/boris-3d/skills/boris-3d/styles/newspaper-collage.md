@@ -1,7 +1,7 @@
 # S02. Newspaper collage
 
 One broadsheet front page built from paper panels, one panel per chapter of the story. Each panel holds cut-out engraving pictures with real transparency, torn paper, ransom-note letters, handwriting that writes itself, typed labels, inked dates and marker circles. The camera whip-pans across the page between chapters with motion blur, and at the end it pulls back to the whole front page and pushes back into panel 1 so the video loops. Good for history, origin stories and "how X spread" explainers. Typical length 45 to 90 s, 16:9 (vertical 9:16 works with 9 x 16 panels).
-**Best route:** three.js (everything is flat paper on a plane; a 2D-in-3D page with one post shader is faster to build, check and fix than a Blender scene).
+**Best route:** three.js (everything is flat paper on a plane; a 2D-in-3D page with one post shader is fast to build, check and fix).
 
 ### Fingerprint
 
@@ -207,37 +207,14 @@ gl_FragColor = vec4(c * (1. - v * vignette), 1.);
 ```
 (Render the scene in linear and convert to sRGB before the paper/halftone steps if you use a float target; `frameSeed` = frame index, never a clock.)
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender can do this, but it is the slower route: every type effect (ransom chips, handwriting reveal, typed labels) must be pre-made as PNG sequences or masked planes, and the halftone screen is a compositor build. Use it if the user insists on Blender or wants real paper relief and raking light.
-1. Scene: EEVEE, 1920x1080, 30 fps, colour management view transform Standard (keeps paper hex colours true; AgX/Filmic would grey them), look None, exposure 0.
-2. Camera: perspective 85 mm lens, sensor fit Vertical, sensor 24 mm (vertical FOV about 16 deg), pointing straight down at the page (rotation 0,0,0, page in the XY plane), distance 32 units for a 16 x 9 panel to fill the frame.
-3. Page: one plane per panel 16 x 9 m, 1.1 m gaps, 4 per row; a big sheet plane under them at z -0.01, colour #e7e2d6.
-4. Pictures: import each cut PNG as a plane (the built-in "Image as Planes" importer; check the menu name in your version), material emission strength 1 (unlit, colour exact) with alpha from the PNG; set the material's alpha/render method to blended or dithered (property name changed in 4.2: check `blend_method` vs `surface_render_method` in your version). Stack layers 0.002 m apart in z.
-5. Shadows: a duplicate plane per piece, black, opacity 0.32, offset (+0.07, -0.10), with the PNG blurred 12 px beforehand in Python (PIL) or in the compositor; cheaper and more controllable than real light.
-6. Type: pre-render text PNGs (ransom chips, labels) in the same import route; reveals = keyframe a mask plane or the plane's X scale with the origin at the left edge.
-7. Camera moves: keyframe location per shot; set keyframe interpolation Bezier with auto-clamped handles for moves (1.6 s = 48 frames) and whips (0.85 s = about 26 frames). Enable EEVEE motion blur, shutter 0.5.
-8. Compositor: Render Layers > Color Balance (lift/gamma/gain for warmth 0.15) > Mix (Overlay, factor 0.08) with a tiled paper noise image > Mix (Multiply, factor 0.07) with a 45 deg dot-pattern image tiled at 4.6 px > Lens Distortion off > Mix (Add, factor 0.03) with a noise image whose offset is keyframed per frame (grain) > Ellipse Mask + Blur for the vignette 0.16.
-9. Render a PNG sequence, then mix and mux with the shipped mix tool (`--mux`).
-
-```python
-import bpy
-s = bpy.context.scene
-s.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE'
-s.render.resolution_x, s.render.resolution_y, s.render.fps = 1920, 1080, 30
-s.view_settings.view_transform = 'Standard'
-cam = bpy.data.objects.new('CAM_page', bpy.data.cameras.new('CAM_page'))
-cam.data.lens, cam.data.sensor_fit, cam.data.sensor_height = 85, 'VERTICAL', 24
-cam.location = (0, 0, 32.0); s.collection.objects.link(cam); s.camera = cam
-for slot in range(6):
-    col, row = slot % 4, slot // 4
-    bpy.ops.mesh.primitive_plane_add(location=((col - 1.5) * 17.1, -row * 10.1, 0))
-    p = bpy.context.object; p.name = f'PANEL_{slot}'; p.scale = (8, 4.5, 1)
-```
+Not used. The look is flat paper, cut-out pictures and type on a plane; an object is a public-domain cut-out or a
+code-drawn picture, never a 3D model.
 
 ### Which route when
 
-three.js is better here: the whole look is flat paper, type and one post shader, and every reveal (ransom, handwriting, print) is a few lines of canvas code that stays exact to the word timing. Pick Blender only for a version with real paper relief under a raking lamp, or when the user already works in Blender; budget about twice the build time.
+three.js is the route: the whole look is flat paper, type and one post shader, and every reveal (ransom, handwriting, print) is a few lines of canvas code that stays exact to the word timing.
 
 ### Shot cards
 

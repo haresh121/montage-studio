@@ -8,7 +8,7 @@ styles:
 - toy-room
 renderers:
 - threejs (engines/threejs/kit3d.js room kit; one shared scene script for the whole video)
-- blender (same contract: ctx.cues and ctx.anchors)
+- sculta (models/*.sculta -> assets/models/*.glb for parts that need exact shapes: gears, frames, hulls; load with K.glb)
 blocks:
 - checklist (parts built so far, ticked on their words)
 - label (text with a leader line that follows a 3D anchor)

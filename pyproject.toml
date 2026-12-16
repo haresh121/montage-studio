@@ -1,7 +1,7 @@
 [project]
 name = "montage-studio"
 version = "0.1.0"
-description = "Code-built video studio: HyperFrames, Blender, three.js, Python. No AI-generated video."
+description = "Code-built video studio: HyperFrames, three.js + Sculta, Python. No AI-generated video."
 requires-python = ">=3.11,<3.13"
 dependencies = [
   "numpy", "scipy", "soundfile", "librosa", "opencv-python-headless", "pillow", "pyyaml",

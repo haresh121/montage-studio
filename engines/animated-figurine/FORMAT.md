@@ -1,6 +1,6 @@
 ---
 name: animated-figurine-shorts
-description: Makes a finished 9:16 animated figurine short - chibi collectible figurines that come alive on shelves, desks and tiny sets, in four looks (vinyl designer toy, clay stop-motion, felt plush, painted porcelain). For toys-come-alive stories, emotional moments, funny skits and product/ad stories, with a recurring cast. Built in code with Blender by default (background renders, never touching the user's open file), three.js fallback; narration cloned from the user's 10-second clip with LuxTTS (Kokoro fallback), character dialogue in Kokoro voices as speech bubbles with moving mouths, MusicGen music, 8 caption styles. Use for /animated-figurine-shorts or any figurine, toy, collectible or plush character short.
+description: Makes a finished 9:16 animated figurine short - chibi collectible figurines that come alive on shelves, desks and tiny sets, in four looks (vinyl designer toy, clay stop-motion, felt plush, painted porcelain). For toys-come-alive stories, emotional moments, funny skits and product/ad stories, with a recurring cast. Built in code: props and sets that need real shapes are modelled with Sculta, then everything is animated and rendered with three.js in headless Chrome; narration cloned from the user's 10-second clip with LuxTTS (Kokoro fallback), character dialogue in Kokoro voices as speech bubbles with moving mouths, MusicGen music, 8 caption styles. Use for /animated-figurine-shorts or any figurine, toy, collectible or plush character short.
 ---
 
 # Animated Figurine Shorts
@@ -10,8 +10,12 @@ short story on a shelf, a desk, a bed or a little set. The camera sits at figuri
 they feel like real toys filmed up close. Character lines are speech bubbles pointing at whoever speaks; an optional
 narrator uses the user's cloned voice. Everything is built in code - no AI images or video.
 
-Working example: `scripts/blender/stories/night_shelf.py` ("Night shelf": two vinyl figurines wake up at night, a cat paw
-arrives) and its fallback port `scripts/fig/stories/night_shelf.js`. Copy the structure, never the story or cast.
+Working example: `scripts/fig/stories/night_shelf.js` ("Night shelf": two vinyl figurines wake up at night, a cat paw
+arrives) with its optional Sculta prop `scripts/fig/stories/models/alarm_clock.sculta`. Copy the structure, never the
+story or cast.
+
+One route: **Sculta models** (optional: `models/*.sculta` -> `assets/models/*.glb`) -> **three.js story** (`story.js`)
+-> **`render.mjs`** (frames) -> **`compose.py`** (captions, bubbles, audio).
 
 ## 0. Setup (silent, once per machine)
 
@@ -19,10 +23,10 @@ arrives) and its fallback port `scripts/fig/stories/night_shelf.js`. Copy the st
 bash <skill>/scripts/setup.sh          # in the project folder; uses uv: ~/.shortvoice/venv, ~/.shortvoice/node, ./sfxkit
 PY=~/.shortvoice/venv/bin/python; S=<skill>/scripts
 ```
-Always install with `uv`. Render route, in this order (say which in one line): **Blender here** (`blender` on PATH or
-`/Applications/Blender.app/Contents/MacOS/Blender`) -> **Blender through the Blender connection** (section 6) ->
-**Blender as a Python module** with `SHORTS_ENGINE=CYCLES` (no GPU: `uv venv --python 3.11 ~/.shortvoice/bpyenv && uv pip install --python ~/.shortvoice/bpyenv/bin/python bpy==4.2.0`; ~45 s/frame, stills only in practice)
--> **three.js fallback** (`node $S/render.mjs`, needs Chrome).
+Always install with `uv`. Setup prints the Sculta binary and the headless Chrome it found. `render.mjs` uses
+`CHROME_PATH`, else an installed Chrome, else the headless shell that hyperframes / puppeteer downloaded
+(`npx hyperframes doctor` once gets one). Sculta is found by `<repo>/engines/sculta/build.py`: `$SCULTA`, `sculta` on
+PATH, `~/.montage-studio/bin/sculta`, `~/src/sculta/target/release/sculta`, then `npx -y sculta-3d`.
 
 ## 1. Voice first - ask before anything else
 
@@ -58,53 +62,68 @@ $PY $S/cues.py . cues.json --cut "pop-small-in" --extra "<id>@<t>,..."
 $PY $S/audio/mix.py audio --music audio/music.wav --cues cues.json --sfx sfxkit --dur <duration>
 ```
 
-## 4. Build the story (`story.py`, copy `night_shelf.py`)
+## 4. Models (optional, Sculta)
 
-- Constants: `LOOK`, `STEP` (12 for clay and felt = stop-motion on twos, else 0), `STAGE` (`table=None`), `CAPTION_STYLE`,
-  `ACCENT`, `MUSIC`, `CAST`.
-- `build(lines, T, talk)` returns `update(t)`, `shots`, `cast` (names = script speakers). Shots: `line`, `update(t, u)`,
-  `camera(t, u)` via `cam(target, dist, elev, azim, fstop=...)`, `subjects(t, u)`. Every shot's update runs each frame
-  (u clamped) - guard changes with `if u > 0`.
-- Figures: `F.figure(name, look, "chibi", colors=dict(body=..., shoe=...), accessory="hair")` (~6 units tall),
-  `F.place_fig`, `F.pose` (stand wave point think shrug cheer sad sit talk hug dance fall run), `F.mixpose`, `F.addpose`,
-  `F.walkpose` + `F.walk_bob`, and **always** `F.face(fig, t, talk(name, t), blink_seed, mood)` in `update` so they blink and talk.
-- Sets: `F.shelf()` + `F.books()` + `F.night_window()` + `F.lamp()` (shelf at night), `F.room()`, `F.cyc()`, `F.paw()`
-  (giant cat paw), `F.clock()`; props from `minikit`. Lighting tells the time: cool weak sun + warm lamp for night,
-  bright warm sun for morning (change `bpy.data.objects["sun"].data` in a shot).
+Most of a set is built in `story.js` from kit pieces. Use Sculta when a prop or set piece needs a real shape: a product,
+an alarm clock, a teapot, a toy car, a lamp with a proper shade.
+- Write `models/<name>.sculta` in the project folder (Z-up, metres; the side that faces the camera looks toward -y).
+  Language: `.agents/skills/sculta/SKILL.md` in the repo, or `sculta spec`. Name every part; give each a `mat(...)`.
+- Build: `python3 <repo>/engines/sculta/build.py .` -> `assets/models/<name>.glb` (Y-up) + `<name>.png` 4-view preview.
+  A model that is not watertight fails: fix the script. Look at the preview before using it.
+- Keep `metallic` low (0-0.3): there is no environment map in the render, so metal comes out nearly black.
+- In the story: `const clock = await K.glb('assets/models/alarm_clock.glb', { height: 5 })` gives a Group standing on
+  y = 0, centred, `height` units tall (a chibi figure is ~6). Part names survive: `clock.getObjectByName('bell_l')`.
+
+## 5. Build the story (`story.js`, copy `night_shelf.js`)
+
+- Exports: `LOOK`, `STEP` (12 for clay and felt = stop-motion on twos, else 0), `STAGE` (`{ bg, table: null }`),
+  `CAPTION_STYLE`, `ACCENT`, `MUSIC`, `CAST`.
+- `export async function build(K, F, scene, lines, T, talk, st)` returns `{ update(t), shots, cast }` (cast names =
+  script speakers). `K` = `scripts/mini/kit.js` (materials, boxes, camera helpers, `K.glb`), `F` = `scripts/fig/figkit.js`,
+  `st` = `{ renderer, scene, cam, key, hemi }` (`key` is the sun, `hemi` the sky light).
+- Shots: `line`, `update(t, u)`, `camera(t, u)` -> `{ pos, look, fov, band, blur }` (`pos: K.orbit(target, dist, elev,
+  azim)`, `look: K.v3(...)`), `subjects(t, u)` -> objects captions must avoid. Every shot's update runs each frame
+  (u clamped) - guard changes with `if (u > 0)`. `update(t)` runs first every frame: reset positions, lights and props
+  there, so any frame can be rendered on its own.
+- Figures: `F.figure(look, 'chibi', { body, shoe }, { accessory: 'hair', seed })` (~6 units tall), `F.place(fig, x, y, z,
+  facing)`, `F.pose` (stand wave point think shrug cheer sad sit talk hug dance fall run), `F.mixpose`, `F.addpose`,
+  `F.walkpose` + `F.walkBob`, and **always** `F.face(fig, t, talk(name, t), seed, mood)` in `update` so they blink and talk.
+- Sets: `F.shelf(scene)` + `F.books(scene, ...)` + `F.nightWindow(scene, ...)` + `F.lamp(scene, ...)` (shelf at night),
+  `F.room(scene)`, `F.cyc(scene)`, `F.paw(scene)` (giant cat paw), `F.clock(scene, ...)`; boxes and props from `K`;
+  Sculta models with `K.glb`. Lighting tells the time: weak cool sun + warm lamp for night, bright warm sun for morning
+  (set `st.key.intensity` / `st.key.color` in a shot).
 - Camera at figurine eye level: elevation 4-12 degrees, distance 18-30 for one or two figures, 40-60 for a wide;
-  f-stop 1.6-2.2 for the toy-photography blur. Speaker faces the camera or the listener (`facing` ±10-50 degrees).
+  `band` 0.08-0.12 and `blur` 10-14 for the toy-photography tilt-shift. Speaker faces the camera or the listener
+  (`facing` ±10-50 degrees).
 
-## 5. Captions
+## 6. Captions
 
 Dialogue rows become **speech bubbles** (speaker-coloured, name tab, word-by-word pop, tail at the speaker's head, inside
 the Shorts safe area). Narration rows use one of the 8 signature styles (`wipe` default here; `sticker` for kids and
 cute, `focus` for gentle stories, `punch` for comedy beats). Narration never covers a figure.
 
-## 6. Render (approval gate 2 = stills)
+## 7. Render (approval gate 2 = stills)
 
-Same commands as the stickman skill:
 ```bash
-$B -b --factory-startup -P $S/blender/run.py -- story.py . --times <mid-time of each row> --out stills
+python3 <repo>/engines/sculta/build.py .                                    # only if models/*.sculta exist
+node $S/render.mjs story.js . --times <mid-time of each row> --out stills  # stills
 $PY $S/compose.py . sheet.jpg --sheet 7 --frames stills --style wipe       # look, fix, show, wait
-$B -b --factory-startup -P $S/blender/run.py -- story.py .                 # all frames
+node $S/render.mjs story.js . --pages 3                                    # all frames -> frames/
 $PY $S/compose.py . out/<name>.mp4 --style wipe --accent 255,205,80
 ```
-Blender through the connection: working folder with access, copy `scripts/blender/{minikit,figkit,run}.py` to
-`<folder>/_kit/`, and `story.py` + `audio/lines.json` + `audio/talk.json` to `<folder>/<name>/`, then
-`mcp_payload.py start / status / encode` through `execute_blender_code` (never inside the user's open session), stage
-`clean.mp4` + `frames/subjects.json` back and run `compose.py . out.mp4 --clean clean.mp4 --frames frames`.
-three.js fallback: port to `story.js` (copy `scripts/fig/stories/night_shelf.js`), `node $S/render.mjs story.js . ...`.
+`render.mjs` serves the project folder at `/` (so `assets/models/*.glb` load) and three.js addons as `three/addons/...`.
 
 Check stills: faces visible and lit (night scenes need the lamp), the speaker is in frame when their bubble shows, eyes
 not hidden by hair or caps, nothing from other shots visible, bubbles point at the right head. After the final: loudness
 ~-14 LUFS and a 12-frame sheet. Deliver with one line.
 
-## 7. Gotchas
+## 8. Gotchas
 
-- Joint axes: X swing (forward negative), Y sideways (left limbs out negative), Z twist; chibi arms are short - big
+- Pose angles: x swing (forward negative), y sideways (left limbs out negative), z twist; chibi arms are short - big
   poses (cheer, wave) read best.
 - Mouths move only if `talk.json` exists (run `talk.py`) and `F.face` is called for that character every frame.
-- Stop-motion looks (`STEP = 12`) jitter slightly per step on purpose and render half the frames.
-- EEVEE needs a GPU; without one use `SHORTS_ENGINE=CYCLES`.
+- Stop-motion looks (`STEP = 12`) hold each pose for 1/12 s on purpose (the harness rounds time down to the step).
+- No GPU is needed: Chrome renders with SwiftShader (~1 s per frame per page; use `--pages` to go parallel).
+- Sculta models: metallic surfaces render dark (no environment map); a model that is not watertight fails the build.
 - Original characters only: no real people, brands, logos or copyrighted toys and characters (no look-alikes of
   existing collectible lines). For ads, the user's own product is fine.

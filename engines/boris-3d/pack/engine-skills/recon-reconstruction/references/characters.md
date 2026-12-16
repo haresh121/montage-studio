@@ -87,7 +87,7 @@ fields; never write `rig` / `outfit` in new work.
 ## Your own characters
 
 The user can upload their own rigged humanoid in the app (FBX, GLB, GLTF with everything embedded, or VRM: Mixamo,
-Unreal, Unity / VRoid, Blender Rigify, Character Creator, Daz and most other skeletons map by themselves). The app
+Unreal, Unity / VRoid, Rigify, Character Creator, Daz and most other skeletons map by themselves). The app
 converts it once and keeps it in `<workspace>/characters3d/<id>/`, served to the project at `__chars3d/<id>/`
 (`__chars3d/index.json` lists the usable ones: `{ characters: [{ id, name, height, rig }] }`).
 

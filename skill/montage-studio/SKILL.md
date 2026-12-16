@@ -1,6 +1,6 @@
 ---
 name: montage-studio
-description: Code-built video studio (no AI-generated video) - research, script, scene plan, then renders finished videos with HyperFrames, Blender, three.js, Manim, Python and real archive/stock footage. 21 pipelines - explainer, documentary, data story, maps and routes, kinetic type, maths (Manim), 3D cinematic, character stories, screen demos, flat-paper tech news briefs, 3D build-up explainers, talking-head cutdowns, clip factory, multi-language (English + 11 Indian languages), plus the Vox editorial, infinite zoom, tabletop miniature, stickman and figurine, case-file and Boris 3D formats. Maya 2 voice with cloning, scene-aware Stable Audio 3 / MiniMax / library music, word-timed captions, approval gates. Use for /montage-studio or any request to make a video, Short, explainer or documentary with code.
+description: Code-built video studio (no AI-generated video) - research, script, scene plan, then renders finished videos with HyperFrames, three.js (Sculta 3D models), Manim, Python and real archive/stock footage. 21 pipelines - explainer, documentary, data story, maps and routes, kinetic type, maths (Manim), 3D cinematic, character stories, screen demos, flat-paper tech news briefs, 3D build-up explainers, talking-head cutdowns, clip factory, multi-language (English + 11 Indian languages), plus the Vox editorial, infinite zoom, tabletop miniature, stickman and figurine, case-file and Boris 3D formats. Maya 2 voice with cloning, scene-aware Stable Audio 3 / MiniMax / library music, word-timed captions, approval gates. Use for /montage-studio or any request to make a video, Short, explainer or documentary with code.
 ---
 
 # montage-studio
@@ -35,5 +35,5 @@ its craft rules), `styles/*.yaml` (looks), `engines/*/FORMAT.md` (whole-video fo
 - Clone only the user's own voice or one they have permission to use; never a public figure's.
 - Facts from the fact sheet only; credit every picture, clip and track; flag press photos and MiniMax music
   ("AI-generated music" disclosure).
-- Blender always runs headless in its own process, never inside an open Blender file.
+- 3D objects are modelled with Sculta (`models/*.sculta` -> GLB, strict watertight) and rendered in three.js; no Blender.
 - Install with uv; keep the user's machine tidy (everything lives in ~/.montage-studio).

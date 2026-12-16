@@ -1,9 +1,11 @@
 """Render the scenes that are not plain HTML into clips/<scene>.mp4 (silent, profile size, scene length + 1.2 s).
 
-renderer: blender   {"script": "scenes/s3.py"}  scene script: build(ctx) -> update(t)   (Blender, headless; never the open file)
-          threejs   {"script": "scenes/s3.js"}  module: export function init(THREE, ctx) -> update(t)
-                    both 3D renderers take "cues": {"prop": "propeller"} (word -> ctx.cues.prop, project seconds) and export
-                    ctx.anchors screen tracks to clips/<id>.anchors.json for label / force / gauge / mark overlays
+renderer: threejs   {"script": "scenes/s3.js"}  module: export function init(THREE, ctx) -> update(t)
+                    takes "cues": {"prop": "propeller"} (word -> ctx.cues.prop, project seconds) and exports
+                    ctx.anchors screen tracks to clips/<id>.anchors.json for label / force / gauge / mark overlays.
+                    3D objects with real shapes are Sculta models: models/<name>.sculta -> assets/models/<name>.glb
+                    (built here automatically when the .sculta is newer; or `studio models PROJ`), loaded with
+                    await K.glb(THREE, "assets/models/<name>.glb") from /kit3d.js.
           manim     {"script": "scenes/s3.py", "class": "Scene3"}
           footage   {"src": "talk.mp4", "from": 12.0, "crop": "face|center|x,y,w,h", "speed": 1.0}
           screen    {"url": "https://...", "actions": [{"do": "click", "sel": "text=Pricing"}, {"do": "scroll", "y": 800}, ...]}
@@ -29,20 +31,28 @@ def encode(frames_glob_dir, out, fps):
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-g", str(fps), str(out)], check=True)
 
 
+def models(P, force=False, only=None):
+    """Build PROJ/models/*.sculta -> PROJ/assets/models/*.glb (Sculta, strict watertight) when missing or older."""
+    srcs = sorted(P.p("models").glob("*.sculta")) if P.p("models").exists() else []
+    stale = [m.stem for m in srcs if force or not P.p("assets", "models", f"{m.stem}.glb").exists()
+             or P.p("assets", "models", f"{m.stem}.glb").stat().st_mtime < m.stat().st_mtime]
+    if only:
+        stale = [n for n in stale if n in only]
+    if not stale:
+        return 0
+    r = subprocess.run([sys.executable, str(ROOT / "engines" / "sculta" / "build.py"), str(P.dir), "--only", ",".join(stale)])
+    if r.returncode:
+        sys.exit("Sculta model build failed (see above): fix the .sculta script")
+    return len(stale)
+
+
 def blender(P, s, out):
-    exe = hw.get()["blender"]
-    if not exe:
-        if s.get("fallback"):
-            print(f"  {s['id']}: no Blender, using three.js fallback {s['fallback']}")
-            return threejs(P, dict(s, script=s["fallback"]), out)
-        sys.exit("Blender not found and no three.js fallback given")
-    a, d = _span(s)
-    fr = P.p("clips", f"{s['id']}_frames"); shutil.rmtree(fr, ignore_errors=True); fr.mkdir(parents=True)
-    env = dict(os.environ, SHORTS_ENGINE=os.environ.get("SHORTS_ENGINE", "auto"), STUDIO_CUES=json.dumps(cues(P, s, a)))
-    subprocess.run([exe, "-b", "--factory-startup", "-P", str(ROOT / "engines" / "blender" / "scene_runner.py"), "--",
-                    str(P.p(s["script"])), str(fr), str(P.w), str(P.h), str(P.fps), f"{d:.3f}", f"{a:.3f}",
-                    str(s.get("samples", 32)), str(s.get("every", 1))], check=True, env=env)
-    encode(fr, out, P.fps); _keep_anchors(fr, out); shutil.rmtree(fr, ignore_errors=True)
+    """Blender was removed (3D = Sculta models + three.js). Old projects: use the scene's three.js 'fallback'."""
+    if s.get("fallback"):
+        print(f"  {s['id']}: renderer 'blender' is gone, rendering its three.js fallback {s['fallback']}")
+        return threejs(P, dict(s, script=s["fallback"]), out)
+    sys.exit(f"{s['id']}: renderer 'blender' was removed. Rewrite the scene as renderer 'threejs' "
+             "(model objects with Sculta: models/*.sculta, see docs/PROJECT.md)")
 
 
 def cues(P, s, a):
@@ -199,6 +209,7 @@ RUN = dict(blender=blender, threejs=threejs, manim=manim, footage=footage, scree
 def run(proj, only=None):
     P = Project(proj)
     P.p("clips").mkdir(exist_ok=True)
+    models(P)
     for s in P.d["scenes"]:
         r = s.get("renderer", "html")
         if r == "html" or (only and s["id"] not in only.split(",")):

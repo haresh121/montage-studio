@@ -1,6 +1,6 @@
 ---
 name: boris-3d
-description: Makes finished animated videos and single shots in 15 code-built styles from one sentence, using the shipped style engines, plain three.js pages rendered headless, or Blender through a Blender MCP connection. Styles - pixel art explainer, newspaper collage, flat explainer, MS Paint stick figures, 3D reconstruction (bright clay or dark investigation), low poly shorts, 3D cartoon shorts (three.js or Blender), stick-figure "what if" stories, editorial paper collage, PS1-style low-poly film, PS1-style shorts, hand-drawn ink and watercolour, monochrome kinetic type reel, Roblox-style block character story shorts; plus two editing kits (talking-head recut, intro edit). Use when the user types /boris-3d or asks for an animated short, explainer, story short, 3D shot, cartoon, low poly, pixel art, collage, stick figure, block character or kinetic type video made with code, three.js or Blender, with voiceover, word-timed captions and sound. Not for editing photos, writing scripts alone, or live-action video generation.
+description: Makes finished animated videos and single shots in 14 code-built styles from one sentence, using the shipped style engines or plain three.js pages rendered headless, with exact object shapes modelled in Sculta. Styles - pixel art explainer, newspaper collage, flat explainer, MS Paint stick figures, 3D reconstruction (bright clay or dark investigation), low poly shorts, 3D cartoon shorts, stick-figure "what if" stories, editorial paper collage, PS1-style low-poly film, PS1-style shorts, hand-drawn ink and watercolour, monochrome kinetic type reel, Roblox-style block character story shorts; plus two editing kits (talking-head recut, intro edit). Use when the user types /boris-3d or asks for an animated short, explainer, story short, 3D shot, cartoon, low poly, pixel art, collage, stick figure, block character or kinetic type video made with code or three.js, with voiceover, word-timed captions and sound. Not for editing photos, writing scripts alone, or live-action video generation.
 ---
 
 # Boris x Claude: 3D Animation Skill (All-in-One)
@@ -38,8 +38,8 @@ text-to-speech voice when no recording is given, burned captions on 9:16, no mus
 2. Engines: `node TOOLS/engine.mjs where`. It prints the engines folder when the shipped engines are present (they
    come inside this plugin, or in a separately unzipped engines pack registered with `node TOOLS/engine.mjs setup
    <folder>`).
-3. Blender MCP: look at the session's tools for one that runs Python inside Blender (usually `execute_blender_code`).
-   Connected or not decides whether the Blender route is open. Never nag about it; say once which route you use.
+3. Sculta: `python3 <repo>/engines/sculta/build.py --help` (`<repo>` is the montage-studio folder). It finds the
+   `sculta` binary or falls back to `npx -y sculta-3d`. Needed only when a shot uses a Sculta model (route 3).
 
 ## 3. Pick the style
 
@@ -53,8 +53,7 @@ Use the user's words. If they name a style, use it. If not, match the request:
 | scribbly paint-program drawings, big-head stick people, deadpan history | MS Paint stick figures | `styles/ms-paint-stick-figures.md` |
 | true event re-staged, crime or disaster timeline, maps, mannequins, evidence | 3D reconstruction | `styles/3d-reconstruction.md` |
 | game-capture people, weird facts, money and casino stories, one shot per clause | Low poly shorts | `styles/low-poly-shorts.md` |
-| big-headed cartoon characters acting out a story, fast and funny | 3D cartoon shorts (three.js) | `styles/3d-cartoon-shorts-threejs.md` |
-| the same cartoon with soft film light, depth of field, "make it cinematic" | 3D cartoon shorts (Blender) | `styles/3d-cartoon-shorts-blender.md` |
+| big-headed cartoon characters acting out a story, fast and funny; also "make it cinematic" (Cinema look) | 3D cartoon shorts (three.js) | `styles/3d-cartoon-shorts-threejs.md` |
 | "what if you...", second-person survival or thought experiment, silhouettes | Stick stories | `styles/stick-stories.md` |
 | paper boards, halftone photos, pins and tape, documentary essay | Editorial paper collage | `styles/editorial-paper-collage.md` |
 | first-generation console film, wobbly polygons, 16:9, eerie or nostalgic | PS1-style low-poly film | `styles/ps1-lowpoly-film.md` |
@@ -77,26 +76,28 @@ Three ways to build each style. Choose in this order:
    the engine's own skill folder. This is the default for whole videos.
 2. **three.js page from scratch** (always available): the style file's "Route A". Use it when the engines are not
    there, for a custom single shot the engine has no parts for, or when the user wants plain, editable code.
-3. **Blender MCP** (when connected): the style file's "Route B". Use it when the style file's "Which route when"
-   says Blender wins (film light, depth of field, soft shadows, rigged hands), or when the user asks for Blender.
+3. **Sculta models** (with route 1 or 2, never on its own): the style file's "Route B". Use it when a shot needs a
+   real object shape the engine has no part for: machines, gears, instruments, buildings, vessels, tools. Never
+   people. Write `models/<name>.sculta` in the project, build it with `python3 <repo>/engines/sculta/build.py
+   <project>` to `assets/models/<name>.glb`, look at `<name>.png`, then load the GLB in the engine (toolkit K2).
+   Film light, depth of field and soft shadows come from the engine's own light and focus settings.
 
-| Style | Shipped engine | Engine's own skill folder | Blender route worth it? |
+| Style | Shipped engine | Engine's own skill folder | Sculta models? |
 |---|---|---|---|
-| Pixel art explainer | `pixel` | `engine-skills/pixel-explainer-video` | rarely |
+| Pixel art explainer | `pixel` | `engine-skills/pixel-explainer-video` | Route A page only |
 | Newspaper collage | `newspaper-collage` | `engine-skills/newspaper-collage-video` | no |
 | Flat explainer | `flat` | `engine-skills/flat-explainer-video` | no |
 | MS Paint stick figures | `stickman` | `engine-skills/stickman-explainer` | no |
-| 3D reconstruction | `recon` | `engine-skills/recon-reconstruction` | yes, for mannequin scenes and clay light |
-| Low poly shorts | `lowpoly` | `engine-skills/lowpoly-shorts` | sometimes |
-| 3D cartoon shorts (three.js) | `toon` | `engine-skills/toon-shorts` | see the Blender style |
-| 3D cartoon shorts (Blender) | `toon-blender` (optional Blender pack) | `engine-skills/blender-toon-shorts` | it is the Blender route |
-| Stick stories | `stickstory` | `engine-skills/stickstory-videos` | no |
-| Editorial paper collage | `paper-editorial` | `engine-skills/paper-editorial-video` | for slow 16:9 pieces |
-| PS1-style low-poly film | standalone pack `packs/ps1-lowpoly-video` | inside the pack | no |
-| PS1-style shorts | standalone pack `packs/ps1-shorts` | inside the pack | no |
+| 3D reconstruction | `recon` | `engine-skills/recon-reconstruction` | yes: `setup({ models })` + `model()` |
+| Low poly shorts | `lowpoly` | `engine-skills/lowpoly-shorts` | yes: GLTFLoader in the scene file |
+| 3D cartoon shorts (three.js) | `toon` | `engine-skills/toon-shorts` | yes: GLTFLoader in the scene file |
+| Stick stories | `stickstory` | `engine-skills/stickstory-videos` | rarely: GLTFLoader in the scene file |
+| Editorial paper collage | `paper-editorial` | `engine-skills/paper-editorial-video` | Route A page only |
+| PS1-style low-poly film | standalone pack `packs/ps1-lowpoly-video` | inside the pack | Route A page only |
+| PS1-style shorts | standalone pack `packs/ps1-shorts` | inside the pack | Route A page only |
 | Hand-drawn ink and watercolour | standalone pack `packs/handdrawn-animator` | inside the pack | no |
-| Editorial mind reel | standalone pack `packs/editorial-mind-reel` | inside the pack | no |
-| Roblox-style story shorts | `roblox` | `engine-skills/roblox-story-shorts` | sometimes |
+| Editorial mind reel | standalone pack `packs/editorial-mind-reel` | inside the pack | rarely: Route A page |
+| Roblox-style story shorts | `roblox` | `engine-skills/roblox-story-shorts` | Route A page only |
 | Talking-head recut | scripts in `engine-skills/talking-head-edit`, pack `packs/smooth-recut` | same | no |
 | Intro edit | `engine-skills/intro-edit` | same | no |
 
@@ -104,10 +105,10 @@ Paths in the last two columns are relative to the engines folder that `engine.mj
 
 ## 5. Read, in this order
 
-1. The one style file from section 3 (the look in numbers, cast, sets, motion, captions, sound, both from-scratch
-   routes, shot cards, known traps, ship check). Read it fully; do not read the other style files.
+1. The one style file from section 3 (the look in numbers, cast, sets, motion, captions, sound, the three.js
+   route, Sculta models, shot cards, known traps, ship check). Read it fully; do not read the other style files.
 2. `guides/production-line.md` (the nine steps L1 to L9 and their gates).
-3. `guides/toolkit.md`, the parts you need: K1 page harness, K2 Blender rules, K3 voice and timing, K4 captions,
+3. `guides/toolkit.md`, the parts you need: K1 page harness, K2 Sculta models, K3 voice and timing, K4 captions,
    K5 sound, K6 mix, K7 encode, K8 self-review.
 4. `guides/engines.md` when you use a shipped engine.
 5. `guides/ground-rules.md` before the first build of a session.
@@ -125,7 +126,7 @@ Details and gates are in `guides/production-line.md`. Never skip a step; steps a
 | L2 Reference stills | study the user's pictures or the style's Fingerprint; describe the hero frame | hero frame description |
 | L3 Script, voice, words | script, voiceover, local word timing | `script.txt`, `audio/voice.wav`, `words.json`, `captions.json` |
 | L4 Shot list | one row per shot, timed to the words | `shots.md` |
-| L5 Build | engine, three.js page or Blender; hero shot first | scene code |
+| L5 Build | engine or three.js page (plus Sculta models); hero shot first | scene code |
 | L6 One test frame | render the hero frame, compare, fix, then show | `out/preview_*.png` |
 | L7 Fix loop | sheet of the whole film, fix in order, re-check | `out/sheet.png` |
 | L8 Render | cues, mix, full render, verify the file | `out/final.mp4` |
@@ -145,7 +146,7 @@ node TOOLS/engine.mjs new <engine> <folder>            project for a shipped eng
 node TOOLS/engine.mjs timeline <folder>                words.json -> audio/timeline.json for the engine's word cues
 node TOOLS/engine.mjs frame <folder> --t 1.5 | sheet <folder> --n 12 | check <folder>
 node TOOLS/engine.mjs render <folder> [--from s --to s] [--audio out/mix.m4a]
-node TOOLS/blender-engine.mjs frame <folder> --t 1.0 | render <folder>     the Blender cartoon engine, headless
+python3 <repo>/engines/sculta/build.py <folder>      models/<name>.sculta -> assets/models/<name>.glb + <name>.png
 ```
 
 Every tool prints its options with `--help`. The first run of `new.mjs` downloads a small test browser through

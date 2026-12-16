@@ -1,7 +1,7 @@
 # S12. PS1-style shorts (vertical, hard cuts, wobbling low-res 3D)
 
 A 9:16 explainer short that looks like a first-generation 3D console game: vertices that snap to a coarse pixel grid and wobble as the camera moves, textures that swim on big polygons, per-vertex lighting, 15-bit colour with ordered dither, chunky nearest-neighbour pixels. It is lit BRIGHT and readable (a fun explainer, not console horror), cut hard on every clause, and tells ONE strange thing as ONE cause-and-effect chain in 30 to 40 s. The 3D is drawn at 540 x 960 and scaled up by whole numbers to a crisp high-resolution master. This is the vertical shorts format with measured pacing, copy and voice rules; the 16:9 "PS1-style low-poly film" chapter with pixel faces is a different format. Every character, face, prop and sign is original geometry: no platform logos, no console or game covers, no catalogue assets.
-**Best route:** three.js (vertex snap, affine warp, per-vertex light and Bayer dither are a few lines of shader; Blender cannot do the first three honestly).
+**Best route:** three.js (vertex snap, affine warp, per-vertex light and Bayer dither are a few lines of shader).
 
 ### Fingerprint
 
@@ -157,38 +157,18 @@ function makeSampler(clip, root) {
 ```
 (GLTFLoader strips `.` `:` `[` `]` `/` from node names, so `thigh.L` arrives as `thighL`; log the bone map of every new rig once and check both sides were found.)
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender is a poor fit for this style. Vertex snap in screen space, affine texture warp and per-vertex Gouraud lighting are rendering-pipeline effects that EEVEE and Cycles do not expose; Geometry Nodes can only fake the snap in world or camera space, and the affine swim cannot be reproduced. What Blender does well here is the low-res render, nearest textures, the 5-bit colour, the bright two-temperature light and real character animation. Use it when the user wants Blender or already has the sets there, and accept a "clean low-poly with 15-bit colour" result, or render in Blender and push the cast and sets to three.js as GLB.
-
-1. Save the file first (`ps1_short.blend`). Scene 30 fps, resolution 540 x 960 at 100%, frame range from the voice length.
-2. Engine: EEVEE (fast; no need for path tracing at 540 px). Colour management **Standard**, look None (AgX / Filmic would compress the saturated primaries and grey the highlights the style keeps near-white). Film filter size at its minimum (check the name and range in your version); no motion blur; shadows off on lights (blob decals do the grounding).
-3. Camera: sensor fit Vertical, sensor height 24 mm; lens 29 mm (45 deg), 33 mm (40 deg close-ups), 25.7 mm (50 deg voids); clip start 0.05 m (0.01 for macro).
-4. Materials: Principled BSDF roughness 1, specular 0; every Image Texture node interpolation **Closest**; textures 16 to 128 px painted by code (Python PIL or a canvas exported to PNG) at about 64 texels per metre.
-5. Light (bright office): world `#4e4a44` strength 1; Sun `#fff0d8` strength 2.5, angle 20 deg (soft); Area `#fff4e4` 1 x 0.3 m at 2.35 m height, 80 W (the troffer); Point `#a8c8ff` 15 W, radius 0.05 m at the screen. Mist pass for fog: start 6 m, depth 10 m, mixed toward `#e0d8c8` in the compositor.
-6. Fake snap (optional): a Geometry Nodes modifier with Set Position = Snap(position, 0.01 to 0.02 m) on moving characters only. It jitters in world space, not on the pixel grid; keep it subtle or skip it.
-7. Characters: import a CC0 GLB character and a CC0 animation library; actions as NLA strips; walk root speed = the clip's measured speed. Expressions: an image-texture face strip with a keyed UV offset (constant interpolation).
-8. Compositor: Glare node (type Bloom where available, else Fog Glow), threshold 0.86, mix low (about 0.2); Posterize node with 32 steps for 15-bit colour; Ellipse Mask + Mix for vignette 0.16.
-9. Render PNG frames, then upscale with nearest and, if you skipped the Posterize node, add the 5-bit ordered dither in ffmpeg. For example `scale=1080:1920:flags=neighbor`; for Bayer quantisation try `scale=540:960:sws_dither=bayer,format=rgb555le,format=rgb24` before the upscale, and compare one frame against the three.js look, because dither support varies by ffmpeg build. Then `node TOOLS/mix.mjs ... --mux <video.mp4>`. Captions: burn them with the overlay page at internal size and nearest upscale (K4).
-
-```python
-import bpy
-s = bpy.context.scene
-s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 540, 960, 100
-s.render.fps = 30
-s.view_settings.view_transform = 'Standard'; s.view_settings.look = 'None'
-for img_node in [n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE']:
-    img_node.interpolation = 'Closest'
-cam = bpy.data.objects.get('CAM_ps1') or bpy.data.objects.new('CAM_ps1', bpy.data.cameras.new('CAM_ps1'))
-if cam.name not in s.collection.objects: s.collection.objects.link(cam)
-cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 24; cam.data.lens = 29; cam.data.clip_start = 0.05
-s.camera = cam
-bpy.ops.wm.save_mainfile()
-```
+Use it to model a hero asset or a dense set piece with an exact shape. The standalone pack and the Route A page
+both load GLB files; there is no shipped engine with a loader for this style.
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2).
+2. Keep the console budget: `segs=5` to `8`, no bevels, `flat()` shading.
+3. Load it with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js` (toolkit K2) and give it the style's snap / affine /
+   Gouraud shader material, so it swims like the rest of the frame.
 
 ### Which route when
 
-three.js, clearly: the signature (snap wobble, affine swim, Gouraud light, Bayer 5-bit) is about 40 lines of shader, every frame is a pure function of t, and a 36 s short renders quickly at 540 x 960. Pick Blender only to model or pose a hero asset or a dense set by eye, then export GLB into the three.js project; a Blender-only render loses the wobble and the swim, which are what make it read as a first-generation console.
+three.js, clearly: the signature (snap wobble, affine swim, Gouraud light, Bayer 5-bit) is about 40 lines of shader, every frame is a pure function of t, and a 36 s short renders quickly at 540 x 960. Use a Sculta model to get a hero asset or a dense set with an exact shape into the three.js project as a GLB.
 
 ### Shot cards
 

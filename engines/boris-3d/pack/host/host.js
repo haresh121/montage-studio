@@ -572,7 +572,7 @@ window.suite = {
     const out = [];
     for (const tt of times) {                                    // a shot that throws gives a null frame, not a failed batch
       try { E.compose(tt); x.drawImage(E.outCanvas, 0, 0, c.width, c.height); out.push(c.toDataURL('image/png')); }
-      catch (err) { logError('error', whereAt(tt) + err.message); out.push(null); }
+      catch (err) { logError('error', whereAt(tt) + err.message); console.error('shot error at ' + tt + ' s: ' + whereAt(tt) + err.message); out.push(null); }
       await new Promise(r => setTimeout(r, 0));
     }
     return out;

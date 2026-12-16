@@ -24,7 +24,7 @@
  "mood": "tense",                           // drives the score: calm curious mysterious tense dark dramatic sad hopeful
                                             //   triumphant playful upbeat epic shock
  "music": "keep",                           // optional: keep | change | crossfade | riser | hit | drop | layer
- "renderer": "html",                        // html | blender | threejs | manim | footage | screen
+ "renderer": "html",                        // html | threejs | manim | footage | screen
  "bg": {"layers": ["photo1", "scan2"]},     // or {"image": "x.jpg", "treat": "dark"} | {"video": "x.mp4"} | {"gradient": [a, b]}
                                             //   | {"color": "#111", "glow": true}; plus "texture": paper grain film dark dust grid noise none
  "cam": {"from": [0, 0, 1.0], "to": [-2, 1, 1.1]},   // [x%, y%, zoom] slow move over the scene
@@ -33,11 +33,16 @@
  "blocks": [ ... ]}
 ```
 
-Renderer fields: blender `{"script": "scenes/s3.py", "fallback": "scenes/s3.js", "samples": 32, "every": 1}` ·
-threejs `{"script": "scenes/s3.js", "cues": {...}}` (helpers: `import * as K from "/kit3d.js"`; fill `ctx.anchors` to let
-overlays follow parts) · manim `{"script": "scenes/s3.py", "class": "Name"}` ·
+Renderer fields: threejs `{"script": "scenes/s3.js", "cues": {...}}` (helpers: `import * as K from "/kit3d.js"`; fill
+`ctx.anchors` to let overlays follow parts; `await K.glb(THREE, "assets/models/gear.glb", {height})` loads a Sculta model
+with its part names, `import {X} from "three/addons/..."` for three.js addons) · manim `{"script": "scenes/s3.py", "class": "Name"}` ·
 footage `{"src": "clip.mp4", "from": 12.0, "crop": "face|center|x,y,w,h", "zoom": 1.15, "speed": 1, "sync": false}` ·
 screen `{"url": "...", "actions": [{"do": "click|type|scroll|hover|goto", "sel": "...", "text": "...", "y": 600, "wait": 0.8}]}`.
+
+3D models (Sculta): `models/<name>.sculta` holds a Sculta-Pipe script (Z-up, metres; named parts become GLB nodes; `_name`
+helpers stay out). `studio models PROJ` (and `studio clips` when a script is newer) builds `assets/models/<name>.glb` (Y-up,
+for three.js) and `<name>.png` (4-view preview) with `--strict --scene`; a model that is not watertight stops the build.
+Language: `sculta spec`, `.agents/skills/sculta/SKILL.md`. Metal needs an environment map in three.js or it renders near black.
 
 ## Blocks
 

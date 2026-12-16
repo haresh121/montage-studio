@@ -12,6 +12,10 @@
 //   K.pop(obj, T, at)      scale-in with overshoot (call every frame)
 //   K.ease / K.lerp / K.clamp
 //   K.orbit(camera, T, {target, radius, height, start, speed})  slow orbit around the subject
+//   await K.glb(THREE, "assets/models/gear.glb", {height, shadows})  a Sculta model (studio models PROJ) as a Group;
+//                          part names from the .sculta file are kept, so g.getObjectByName("pinion") finds a part
+
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const lerp = (a, b, k) => a + (b - a) * k;
@@ -145,4 +149,16 @@ export function orbit(camera, T, o = {}) {
   const t = o.target ?? [0, 1, 0], r = o.radius ?? 9, h = o.height ?? 3.2, a = (o.start ?? 0.55) + T * (o.speed ?? 0.035);
   camera.position.set(t[0] + Math.sin(a) * r, t[1] + h, t[2] + Math.cos(a) * r);
   camera.lookAt(t[0], t[1], t[2]);
+}
+
+const _glb = new Map();
+export async function glb(THREE, url, o = {}) {
+  if (!_glb.has(url)) _glb.set(url, new GLTFLoader().loadAsync("/" + url.replace(/^\/+/, "")));
+  const g = (await _glb.get(url)).scene.clone(true);
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = o.shadows ?? true; m.receiveShadow = o.shadows ?? true; } });
+  if (o.height) {
+    const b = new THREE.Box3().setFromObject(g), h = b.max.y - b.min.y;
+    if (h > 0) g.scale.setScalar(o.height / h);
+  }
+  return g;
 }

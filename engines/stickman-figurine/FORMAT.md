@@ -1,6 +1,6 @@
 ---
 name: stickman-figurine-stories
-description: Makes a finished 9:16 Stickman Figurine story short - a 3D stick-figure figurine acting out a story in a studio, room or small world, in four looks (glossy toy plastic, wooden artist mannequin, flat 2.5D stickman, clay stop-motion). For "what happens if" thought experiments, relatable life skits, history and facts, mindset and lessons. Built in code with Blender by default (background renders, never touching the user's open file), three.js fallback; narration cloned from the user's 10-second clip with LuxTTS (Kokoro fallback), character lines in Kokoro voices with speech bubbles, MusicGen music, 8 caption styles. Use for /stickman-figurine-stories or any 3D stickman / stick figure figurine story video.
+description: Makes a finished 9:16 Stickman Figurine story short - a 3D stick-figure figurine acting out a story in a studio, room or small world, in four looks (glossy toy plastic, wooden artist mannequin, flat 2.5D stickman, clay stop-motion). For "what happens if" thought experiments, relatable life skits, history and facts, mindset and lessons. Built in code: three.js in headless Chrome, with Sculta-modelled props and sets when a shape needs real modelling; narration cloned from the user's 10-second clip with LuxTTS (Kokoro fallback), character lines in Kokoro voices with speech bubbles, MusicGen music, 8 caption styles. Use for /stickman-figurine-stories or any 3D stickman / stick figure figurine story video.
 ---
 
 # Stickman Figurine Stories
@@ -9,20 +9,22 @@ A jointed stick-figure figurine is the actor. One shot per script line, a slow c
 starts. Narration is the user's cloned voice; characters can speak short lines that appear as speech bubbles pointing at
 their heads, with mouths that move to the audio. Everything is built in code - no AI images or video.
 
-Working example: `scripts/blender/stories/two_minutes.py` ("The two-minute trick", glossy stickman, studio cyc) and its
-fallback port `scripts/fig/stories/two_minutes.js`. Copy the structure, never the story or sets.
+One route: **Sculta models** (optional, `models/*.sculta` -> `assets/models/*.glb`) -> **three.js story** (`story.js`) ->
+`render.mjs` (headless Chrome) -> `compose.py` (captions, bubbles, audio).
+
+Working example: `scripts/fig/stories/two_minutes.js` ("The two-minute trick", glossy stickman, studio cyc). Copy the
+structure, never the story or sets.
 
 ## 0. Setup (silent, once per machine)
 
 ```bash
 bash <skill>/scripts/setup.sh          # in the project folder; uses uv: ~/.shortvoice/venv, ~/.shortvoice/node, ./sfxkit
-PY=~/.shortvoice/venv/bin/python; S=<skill>/scripts
+PY=~/.shortvoice/venv/bin/python; S=<skill>/scripts       # <repo> below = the montage-studio checkout (<skill>/../..)
 ```
-Always install with `uv`. Pick the render route, in this order, and say which in one line:
-1. **Blender here** - `blender` on PATH or `/Applications/Blender.app/Contents/MacOS/Blender`.
-2. **Blender through the Blender connection** (`execute_blender_code` on the user's computer) - see section 6.
-3. **Blender as a Python module** (no GPU, e.g. a cloud box): `uv venv --python 3.11 ~/.shortvoice/bpyenv && uv pip install --python ~/.shortvoice/bpyenv/bin/python bpy==4.2.0`, run `run.py` with that python and `SHORTS_ENGINE=CYCLES` (slow: ~45 s/frame on 2 cores - fine for stills, heavy for a full video).
-4. **three.js fallback** - `node $S/render.mjs` with Chrome installed.
+Always install with `uv`. setup.sh installs three + puppeteer-core in `~/.shortvoice/node` (render.mjs also finds the
+studio repo's `node_modules`) and reports the Sculta binary. Browser: `CHROME_PATH`, an installed Chrome/Chromium, else
+the cached `chrome-headless-shell` (`npx hyperframes doctor` downloads one). Sculta: `sculta` on PATH,
+`~/src/sculta/target/release/sculta`, or `npx -y sculta-3d` - only needed when the story has `models/*.sculta`.
 
 ## 1. Voice first - ask before anything else
 
@@ -58,20 +60,31 @@ $PY $S/cues.py . cues.json --cut "click-snap-soft" --extra "<id>@<t>,..."
 $PY $S/audio/mix.py audio --music audio/music.wav --cues cues.json --sfx sfxkit --dur <duration>
 ```
 
-## 4. Build the story (`story.py`, copy `two_minutes.py`)
+## 4. Build the story (`story.js`, copy `two_minutes.js`)
 
 - Constants: `LOOK`, `STEP` (12 for clay = stop-motion on twos, else 0), `STAGE` (`table=None` - bring your own floor),
   `CAPTION_STYLE`, `ACCENT`, `MUSIC`.
-- `build(lines, T, talk)` returns `update(t)`, `shots`, `cast` (`{"SAM": figure_root}` - names match script speakers).
-  Each shot: `line`, `update(t, u)`, `camera(t, u)` via `cam(target, dist, elev, azim, fstop=...)`, `subjects(t, u)`.
-  The runner calls **every** shot's update each frame (u clamped), so state never leaks; guard per-shot changes with `if u > 0`.
-- Figures (`figkit.py`): `F.figure(name, look, "stick", colors=..., accessory=None)`, `F.place_fig(fig, x, y, z, facing_deg)`,
-  `F.pose(fig, "think" | dict, t)`, `F.mixpose(a, b, u)`, `F.addpose(a, b)`, `F.walkpose(t, speed, amp)` + `F.walk_bob`,
-  `F.face(fig, t, talk(name, t))` (blink + mouth). Poses: stand wave point think shrug cheer sad sit talk hug dance fall run.
-- Sets: `F.cyc()` (photo studio, default), `F.room()`, `F.shelf()`, `F.books()`, `F.night_window()`, `F.lamp()`,
-  `F.clock()` + `F.set_clock()`; props from `minikit` (`K.box`, `K.cyl_mesh`, `K.sphere_mesh`, `K.tree`, `K.building`...).
-- Framing for 9:16: keep the action within ~20 units wide; distance 30-65, elevation 10-30 degrees, f-stop 4 default
-  (2 for a soft background). Figures are 10 units tall. Hide a prop until its shot (`hide_render` in that shot's update).
+- `build(K, F, scene, lines, T, talk)` (may be `async`, e.g. to await Sculta models) returns `{update(t), shots, cast}`;
+  `cast` is `{SAM: figure}` - names match script speakers. Each shot: `line`, `update(t, u)`, `camera(t, u)` returning
+  `{pos: K.orbit(target, dist, elev, azim), look: K.v3(...target), fov?, focus?, band?, blur?}` (tilt-shift: `band` = sharp
+  strip, default 0.16; `blur` default 8, 0 for none), `subjects(t, u)` (objects captions must avoid).
+  The harness calls **every** shot's update each frame (u clamped) and frames render in any order on parallel pages, so
+  set state both ways (`obj.visible = u > 0`, positions from `u`), and guard per-shot changes with `if (u > 0)`.
+- Figures (`scripts/fig/figkit.js`): `F.figure(look, 'stick', colors, {accessory, face, seed})`, `F.place(fig, x, y, z, facing_deg)`,
+  `F.pose(fig, 'think' | dict, t)`, `F.mixpose(a, b, u)`, `F.addpose(a, b)`, `F.walkpose(t, speed, amp)` + `F.walkBob(fig, t)`,
+  `F.sitY(fig, seatTop)` (root height for `sit`), `F.face(fig, t, talk(name, t))` (blink + mouth).
+  Poses: stand wave point think shrug cheer sad sit talk hug dance fall run.
+- Sets: `F.cyc(scene)` (photo studio, default), `F.room(scene)`, `F.shelf(scene)`, `F.books()`, `F.nightWindow()`, `F.lamp()`,
+  `F.clock()` + `F.setClock()`, `F.block(w, h, d, color)` (bottom-origin box); props from `scripts/mini/kit.js` (`K.box`, `K.cyl`,
+  `K.tree`, `K.building`...).
+- Real shapes (a mug, a phone, a chair, a trophy) - model them in Sculta instead of stacking primitives: write
+  `models/<name>.sculta` in the project folder (Z-up, metres, named parts, `mat(...)` colours; see `.agents/skills/sculta/SKILL.md`),
+  build with `python3 <repo>/engines/sculta/build.py .` -> `assets/models/<name>.glb` + a 4-view `<name>.png` (check it;
+  non-watertight models fail the build), then in the story `const mug = await K.glb('assets/models/mug.glb', {height: 3})`
+  (sits on y = 0, centred; parts by name with `mug.getObjectByName('handle')`). Metal reads near-black without reflections, so
+  `K.glb` caps metalness at 0.3; for real metal call `K.envLight(scene)` and pass `{maxMetal: null}`.
+- Framing for 9:16: keep the action within ~20 units wide; distance 30-65, elevation 10-30 degrees. Figures are 10 units
+  tall. Hide a prop until its shot (`prop.visible = u > 0` in that shot's update).
 - Visual metaphors beat labels: a task is a heavy block, worry is a growing shadow, money is coins - never on-screen text.
 
 ## 5. Captions
@@ -83,22 +96,15 @@ renderer), always inside the Shorts safe area. Narration never covers the figure
 
 ## 6. Render (approval gate 2 = stills)
 
-**Blender here**
 ```bash
-$B -b --factory-startup -P $S/blender/run.py -- story.py . --times <mid-time of each row> --out stills
+python3 <repo>/engines/sculta/build.py .                                    # only if the story has models/*.sculta
+node $S/render.mjs story.js . --times <mid-time of each row> --out stills --pages 1
 $PY $S/compose.py . sheet.jpg --sheet 7 --frames stills --style punch       # look, fix, show the user, wait
-$B -b --factory-startup -P $S/blender/run.py -- story.py .                  # all frames (~2 s/frame EEVEE on Apple Silicon)
+node $S/render.mjs story.js .                                               # all frames (--pages 2 default; ~1 s/frame with software GL)
 $PY $S/compose.py . out/<name>.mp4 --style punch --accent 255,196,0
 ```
-**Blender through the connection** (Blender on the user's computer; never build inside their open session): ask for
-access to a working folder (e.g. `~/Movies/Shorts`), copy `scripts/blender/{minikit,figkit,run}.py` to `<folder>/_kit/`
-and `story.py`, `audio/lines.json`, `audio/talk.json` to `<folder>/<name>/` (device commit), then run the code from
-`$PY $S/blender/mcp_payload.py start <folder>/<name> <folder>/_kit -- --times ... --out stills` through `execute_blender_code`;
-poll with `mcp_payload.py status`; stage stills back; after approval start without `--times`, poll, `mcp_payload.py encode`
-(their ffmpeg) -> stage `clean.mp4` + `frames/subjects.json` -> `compose.py . out.mp4 --clean clean.mp4 --frames frames`.
-If no folder access is possible, `mcp_payload.py launch` embeds every file in the code itself.
-**three.js fallback**: port the story to `story.js` (copy `scripts/fig/stories/two_minutes.js`, same shape: `build(K, F, scene, lines, T, talk)`), then
-`node $S/render.mjs story.js . --times ... --out stills --pages 1` and `node $S/render.mjs story.js .`; compose as above.
+Project folder: `story.js`, `audio/lines.json` (+ `audio/talk.json`, `audio/words.json`, `audio/mix.wav`), optional
+`models/*.sculta` and `assets/`. Every file in it is served to the page at `/<path>`.
 
 Check stills before showing: figure fully in frame and readable (not hidden behind props), poses read clearly, nothing
 from another shot visible, bubbles point at the right head, captions off the figure. After the final: loudness
@@ -108,6 +114,7 @@ from another shot visible, bubbles point at the right head, captions off the fig
 
 - Joint axes (figkit): X = swing (forward is negative), Y = sideways (left limbs out negative), Z = twist; knees bend +X, elbows -X.
 - `flat` heads are discs that face the camera (`F.billboard`, done by the runner); keep the camera roughly in front.
-- Stop-motion (`STEP = 12`) renders 12 poses/s with a tiny jitter and repeats frames - half the render time.
-- EEVEE needs a GPU; without one set `SHORTS_ENGINE=CYCLES` (and `SHORTS_SAMPLES`, default 24).
+- Stop-motion (`STEP = 12`) quantises time to 12 poses/s, so frames repeat.
+- Sculta scripts are Z-up; the GLB comes out Y-up, so a model stands upright in the story with no rotation.
+- No Chrome found -> set `CHROME_PATH` or run `npx hyperframes doctor` once; three.js renders with software GL (SwiftShader) when there is no GPU.
 - Never draw real people, logos, brands or copyrighted characters.

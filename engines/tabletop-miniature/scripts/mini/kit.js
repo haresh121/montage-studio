@@ -1,6 +1,7 @@
 // Tabletop Miniature kit (three.js r187): toy-scale props, studio light, tilt-shift post pass, camera helpers.
 // Units: 1 = 1 cm of tabletop. A tiny worker is ~2.2 tall. Everything is plastic/clay toy material.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const W = 1080, H = 1920;
 export const rand = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -167,9 +168,29 @@ export function hand(skin = 0xf0c09a) {
   return g;
 }
 
+// ---------------------------------------------------------------- Sculta models (GLB)
+// await K.glb('assets/models/gear.glb', { height: 6 }) -> a Group (centred on x/z, resting on y=0) for a prop modelled in
+// Sculta and built with `python3 <repo>/engines/sculta/build.py <story folder>`. Sculta GLBs are in metres (a units("mm")
+// model too), the kit is 1 unit = 1 cm: pass height (kit units; a worker is ~2.2) or scale (100 = true size in cm).
+// Metal reads near-black here (no environment map), so metalness is capped at maxMetal (default 0.35). Clones share
+// geometry, so loading the same url twice is cheap.
+const _glb = new Map();
+export async function glb(url, o = {}) {
+  if (!_glb.has(url)) _glb.set(url, new GLTFLoader().loadAsync('/' + url.replace(/^\/+/, '')));
+  const g = (await _glb.get(url)).scene.clone(true); const maxMetal = o.maxMetal ?? 0.35;
+  g.traverse((m) => { if (!m.isMesh) return; m.castShadow = o.shadows ?? true; m.receiveShadow = o.shadows ?? true;
+    const ms = Array.isArray(m.material) ? m.material : [m.material];
+    m.material = ms.map((x) => { const c = x.clone(); if (c.metalness > maxMetal) c.metalness = maxMetal; return c; }); if (ms.length === 1) m.material = m.material[0]; });
+  const b = new THREE.Box3().setFromObject(g), h = b.max.y - b.min.y;
+  const s = o.height ? (h > 0 ? o.height / h : 1) : (o.scale ?? 1);
+  g.scale.setScalar(s); const c = b.getCenter(new THREE.Vector3()); g.position.set(-c.x * s, -b.min.y * s, -c.z * s);  // pivot at the base centre
+  const out = new THREE.Group(); out.add(g); out.userData.parts = {}; g.traverse((n) => n.name && (out.userData.parts[n.name] = n));
+  return out;
+}
+
 // ---------------------------------------------------------------- camera + subjects
 export function orbit(t, dist, elev, azim) { const e = elev * Math.PI / 180, a = azim * Math.PI / 180; return new THREE.Vector3(t[0] + dist * Math.cos(e) * Math.sin(a), t[1] + dist * Math.sin(e), t[2] + dist * Math.cos(e) * Math.cos(a)); }
-export function aim(cam, pos, look, fov = 38) { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); }
+export function aim(cam, pos, look, fov = 38) { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); cam.updateMatrixWorld(); }  // fresh matrices: focusY() projects before the render
 export function screenBox(obj, cam) {
   // 2D box (px) of an object's bounds on screen, for keeping captions off it
   const b = new THREE.Box3().setFromObject(obj); if (b.isEmpty()) return null;
