@@ -1,0 +1,9 @@
+# Tiny twin-bell alarm clock prop (Z-up, metres; the face looks toward -y = toward the camera in three.js).
+units("mm")
+body = cyl(40, 26, segs=48, axis=y, at=(0, 0, 50)) | bevel(outer_rim, 3, segs=2) | mat("red_tin", color=(0.86, 0.24, 0.2), roughness=0.35)
+dial = cyl(33, 4, segs=48, axis=y, at=(0, -13.5, 50)) | mat("cream_dial", color=(0.97, 0.94, 0.86), roughness=0.5)
+hands = [box(3, 2, 24, at=(0, -16, 60)), box(18, 2, 3, at=(7, -16, 50))] | mat("ink", color=(0.1, 0.1, 0.12), roughness=0.4)
+bell_l = sphere(17, segs=32, at=(-28, 0, 90)) | mat("brass", color=(0.92, 0.72, 0.3), metallic=0.2, roughness=0.3)
+bell_r = sphere(17, segs=32, at=(28, 0, 90)) | mat("brass", color=(0.92, 0.72, 0.3), metallic=0.2, roughness=0.3)
+hammer = [cyl(2.5, 16, segs=16, at=(0, 0, 96)), sphere(5, segs=20, at=(0, 0, 106))] | mat("ink", color=(0.1, 0.1, 0.12), roughness=0.4)
+legs = [cyl(4, 16, segs=20, at=(x, 0, 10)) for x in (-24, 24)] | mat("ink", color=(0.1, 0.1, 0.12), roughness=0.4)

@@ -88,53 +88,37 @@ When a frame comes out wrong:
 The tools never open a visible window and always mute the browser. On a busy machine set
 `BORIS_RENDER_LOCK=/tmp/boris-render.lock` so only one preview or render runs at a time.
 
-## K2. Blender MCP working rules
+## K2. Sculta models (exact object shapes)
 
-"Blender MCP connected" means the session has a tool that runs Python inside the user's open Blender (commonly named
-`execute_blender_code`) and usually a viewport screenshot tool and a scene info tool. Check the tool list silently.
-If Blender is installed but not connected, the same Python can run headless: write it to `build.py` and run
-`blender -b --python build.py` from the shell.
+Use a Sculta model when a shot needs a real object shape that the engine has no part for: machines, gears, engines,
+instruments, buildings, bridges, vessels, vehicles, tools. Never people: people come from the engine's cast or the
+style's own figures. Sculta is a headless modeller: a short script in, a watertight GLB out, no window, no GPU.
 
-Conduct:
-
-1. Ask the scene first: version (`bpy.app.version_string`), current file, objects. Never assume an empty scene; ask
-   before clearing a file that has user work in it.
-2. Small blocks, one job each (scene setup, one set, one character, lights, camera, animation). After each block
-   read the result and look at a screenshot. A 300-line script that fails at line 280 wastes the whole call.
-3. Name every object, material, light and collection. Put each shot in its own collection so it can be hidden.
-4. Save early: `bpy.ops.wm.save_as_mainfile(filepath=...)` into the project folder, then save after each good block.
-5. Put every move on the timeline (keyframes or drivers), so the user can scrub it.
-6. A long render must not run inside one MCP call: the call times out and Blender freezes for the user. Render one
-   test frame through MCP; for the full range save the file and start `blender -b file.blend -a` from the shell in
-   the background (K7), or render in chunks of 20 to 40 frames per call.
-
-Baseline setup that has been stable across Blender 4.x and 5.x (property names move between versions: when a line
-raises `AttributeError`, print `dir()` of that object and use the name your version has):
-
-```python
-import bpy
-s = bpy.context.scene
-s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1080, 1920, 100
-s.render.fps = 30
-s.frame_start, s.frame_end = 1, 30 * 6                      # 6 seconds
-try: s.render.engine = 'BLENDER_EEVEE_NEXT'                 # the name in Blender 4.2 to 4.x
-except TypeError: s.render.engine = 'BLENDER_EEVEE'         # the name in 5.x and before 4.2 (or 'CYCLES' when the style says so)
-s.view_settings.view_transform = 'Standard'                 # flat, graphic styles; 'AgX' or 'Filmic' for lit, filmic ones
-s.render.image_settings.file_format = 'PNG'
-s.render.filepath = '//out/frames/f_'                       # relative to the saved .blend
-cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
-s.collection.objects.link(cam); s.camera = cam
-cam.data.lens, cam.data.sensor_width = 50, 36
-```
-
-- Seconds to frames: `frame = 1 + round(t * fps)`. Keep one helper and use it everywhere.
-- Colour: 'Standard' keeps hex colours exact (flat, toon, pixel, paper looks). 'AgX' or 'Filmic' compress highlights
-  for lit, cinematic looks and will shift flat colours: decide per style and never mix inside one video.
-- Test frame: set `s.frame_current`, `bpy.ops.render.render(write_still=True)` with `s.render.filepath` pointing at
-  a PNG, then open that PNG and look at it. A viewport screenshot shows layout, not the final look.
-- Budget: time one frame at final settings, multiply by the frame count, and tell the user before starting. Lower
-  samples before lowering resolution. EEVEE for speed, Cycles only where the style needs real light transport.
-- After Blender: encode the PNG sequence (K7), then captions (K4) and sound (K5, K6) exactly as for the page route.
+1. Write `models/<name>.sculta` in the project folder. Sculta scripts are Z-up and in metres; the GLB comes out Y-up,
+   so it loads straight into three.js. Language: `.agents/skills/sculta/SKILL.md` in the montage-studio repo, or
+   `sculta spec`. Name the parts (`base = ...`, `arm = ...`): the names stay as node names in the GLB, so a scene can
+   find and move a part with `obj.getObjectByName('arm')`. Prefix helper shapes with `_` so they are not exported.
+2. Build: `python3 <repo>/engines/sculta/build.py <project>` (`--only gear` for one model). It writes
+   `assets/models/<name>.glb` and a 4-view `assets/models/<name>.png`. A model that is not watertight fails the build:
+   fix the script.
+3. Open `<name>.png` and check the shape before it goes into a scene.
+4. Load it. The page tools and `engine.mjs` serve the project folder, so `assets/models/<name>.glb` is reachable from
+   every page:
+   - `recon`: in the first scene file `await setup({ models: { gear: 'assets/models/gear.glb' } })` (from
+     `../lib/library.js`), then `model('gear', { size: .3 })` gives a sized clone standing on y = 0, restyled to clay
+     (`look: 'orig'` keeps the Sculta colours). Place it like any prop: `place(S, model('gear', { size: .3 }), { on: table })`.
+   - `lowpoly`, `toon`, `stickstory`: these engines ship three.js's GLTFLoader. At the top of the scene file:
+     ```js
+     import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+     const GEAR = (await new GLTFLoader().loadAsync(new URL('../assets/models/gear.glb', import.meta.url).href)).scene;
+     ```
+     then in `build(S)`: `const g = GEAR.clone(true); g.position.set(x, y, z); S.add(g);`
+   - Route A page (K1): `import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'` and load
+     `assets/models/<name>.glb` before `window.FILM.ready` resolves.
+   - The other engines (`pixel`, `flat`, `stickman`, `newspaper-collage`, `paper-editorial`, `roblox`) and the
+     standalone packs have no GLB loader: build that shot as a Route A page, or leave the object to the engine's kit.
+5. Materials: keep `metallic` at 0.3 or lower. Metal looks almost black in three.js without an environment map, and
+   the engines have none. Use colour and roughness for steel, brass and copper.
 
 ## K3. Voice and word timing
 
@@ -186,9 +170,9 @@ style file); the rules below are shared.
 - Minimum text height 26 px on a 1080-wide frame. Outline or plate behind the text on busy pictures.
 - Punctuation alone is never a caption. Numbers are shown as digits ("11:58 PM") even though the voice file spells
   them out.
-- Captions for a Blender render: either text objects keyed per caption, or simpler: render the film without captions,
-  then make a caption-only page with the K1 harness on a pure green background and key it over the video with ffmpeg
-  (`colorkey=0x00FF00:0.3:0.1` then `overlay`). Use solid shapes only on a keyed overlay.
+- Captions over a finished video made elsewhere (footage, a PNG sequence): make a caption-only page with the K1
+  harness on a pure green background and key it over the video with ffmpeg (`colorkey=0x00FF00:0.3:0.1` then
+  `overlay`). Use solid shapes only on a keyed overlay.
 
 ## K5. Sound design
 
@@ -243,16 +227,17 @@ at least 12 dB while speaking (16 dB for calm explainers): if the bed is too pre
 
 - Page route: `node TOOLS/render.mjs my-video --audio out/mix.m4a` writes `out/final.mp4` (H.264 High, yuv420p,
   CRF 16, AAC 192 kb/s 48 kHz, fast start). That file plays everywhere and uploads to every platform.
-- Blender route: render PNG frames, then
+- Shipped engine: `node TOOLS/engine.mjs render my-video --audio out/mix.m4a` writes `out/final.mp4` the same way.
+- A PNG sequence from anywhere else:
 
 ```
 ffmpeg -framerate 30 -i out/frames/f_%04d.png -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -movflags +faststart out/video.mp4
 node TOOLS/mix.mjs my-video --voice audio/voice.wav --cues cues.json --dur 40 --mux out/video.mp4
 ```
 
-- Background Blender render that survives a closed session (macOS and Linux; on Windows use `start /b`):
-  `nohup blender -b scene.blend -a > out/render.log 2>&1 &` . On macOS prefix with `caffeinate -i` so the computer
-  stays awake. Check the first three frames before leaving it alone.
+- Long render that survives a closed session (macOS and Linux; on Windows use `start /b`):
+  `nohup node TOOLS/render.mjs my-video --audio out/mix.m4a > out/render.log 2>&1 &` (or `engine.mjs render`). On
+  macOS prefix with `caffeinate -i` so the computer stays awake. Check a test range first (`--from 0 --to 2`).
 - Odd sizes break H.264: keep width and height even. 60 fps doubles render time and file size; use it only for fast
   camera moves or when asked.
 - Verify the file, do not assume: `ffmpeg -i out/final.mp4` must show the expected duration, resolution, frame rate,
@@ -264,7 +249,7 @@ node TOOLS/mix.mjs my-video --voice audio/voice.wav --cues cues.json --dur 40 --
 
 Claude checks its own pictures before the user sees anything.
 
-1. One frame first (`preview.mjs --t`, or one Blender still) at the hero moment. Open the PNG and compare it against
+1. One frame first (`preview.mjs --t`, or `engine.mjs frame`) at the hero moment. Open the PNG and compare it against
    the style file's Fingerprint table, point by point: palette, line weight, framing, text size, caption band.
 2. A sheet (`preview.mjs --sheet 12` or 24) for the whole film: every shot visible, nothing repeated by accident, no
    blank or half-built frame, captions inside the band on every tile.

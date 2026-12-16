@@ -1,17 +1,18 @@
 # Boris 3D
 
-One command, `/boris-3d`, that turns a sentence into a finished animated video in 15 code-built styles: pixel art
+One command, `/boris-3d`, that turns a sentence into a finished animated video in 14 code-built styles: pixel art
 explainer, newspaper collage, flat explainer, MS Paint stick figures, 3D reconstruction, low poly shorts, 3D cartoon
-shorts (three.js and Blender), stick stories, editorial paper collage, PS1-style film and shorts, hand-drawn ink and
+shorts, stick stories, editorial paper collage, PS1-style film and shorts, hand-drawn ink and
 watercolour, kinetic type reel, and Roblox-style block character story shorts. Two bonus editing kits are included.
 
 ## Use it
 
 1. Add the plugin: in Claude open Plugins, choose Add, then Upload plugin, and drop this zip in (do not unzip it).
    In Claude Code you can also start with `claude --plugin-dir boris-3d.zip`.
-2. Have Node 18 or newer and ffmpeg installed. For the Blender route, open Blender with a Blender MCP connection and
-   click Allow when Claude asks to control it. Without Blender everything runs through three.js pages rendered by a
-   headless browser.
+2. Have Node 18 or newer and ffmpeg installed. Everything runs through three.js pages rendered by a headless
+   browser. Objects that need an exact shape (machines, gears, buildings, vessels) are modelled in Sculta and loaded
+   as GLB files: `python3 <montage-studio>/engines/sculta/build.py <project>` (it finds the `sculta` binary, or uses
+   `npx -y sculta-3d`).
 3. Type `/boris-3d` and one or two sentences, for example:
    `/boris-3d make a 45 s low poly short about why casinos have no clocks`
 

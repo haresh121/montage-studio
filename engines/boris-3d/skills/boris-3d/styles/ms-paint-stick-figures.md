@@ -258,45 +258,14 @@ function snap(cv, pal) {                                 // pal: array of [r,g,b
 // in renderAt: film.imageSmoothingEnabled = false; film.drawImage(cachedPicture, 0, 0, 1920, 1080);
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Honest verdict: Blender is a poor fit. The style has no depth, no light and no motion, and Grease Pencil smooths
-lines unless you fight it. It works if the user insists, because each picture is a single still:
-
-1. Scene "PaintPictures": resolution 960 x 540, 100 %, render engine EEVEE, film filter size 0.0 px (closest to no
-   anti-aliasing; check the name in your version), transparent off. Colour management **Standard**, look None:
-   paint-program colours must come out exactly as their hex values.
-2. Camera "Cam": Orthographic, ortho scale 9.6 (1 unit = 100 internal px), at (4.8, -10, 2.7) looking along +Y, so the
-   frame spans x 0 to 9.6, z 0 to 5.4. World colour white, strength 1 (only for the background colour).
-3. One Grease Pencil object per picture ("Pic_012"). Materials: one per palette colour, stroke and/or fill, solid,
-   no texture. Stroke thickness: limbs 10 px at 960 wide, outlines 6 px (in Blender 4.3+ Grease Pencil v3 radius is in
-   scene units: 0.025 units = 5 internal px wide; check the property name in your version).
-4. Build strokes from Python with the same wobble as snippet 1 (subdivide every 0.14 units, jitter +-0.012); fill
-   shapes with a fill material, outline strokes in black on top. Figures use the bone lengths from Cast x 0.01.
-5. Text: Text objects with Comic Neue, Emission colour, a black copy enlarged with offset 0.02 behind for the outline.
-6. Render each picture to `frames/pic_012.png` (one still per shot and per beat), then build the timeline with an
-   ffmpeg concat list (`file pic_012.png` + `duration 2.34`), scale x 2 with `-vf scale=1920:1080:flags=neighbor`,
-   and `node TOOLS/mix.mjs my-video --voice audio/voice.wav --mux out/blender.mp4`.
-
-```python
-import bpy, random
-def wob(pts, amt=0.012, step=0.14, seed=7):
-    random.seed(seed); out = []
-    for (x0, z0), (x1, z1) in zip(pts, pts[1:] + pts[:1]):
-        k = max(1, round(((x1 - x0) ** 2 + (z1 - z0) ** 2) ** 0.5 / step))
-        for j in range(k):
-            out.append((x0 + (x1 - x0) * j / k + random.uniform(-amt, amt), z0 + (z1 - z0) * j / k + random.uniform(-amt, amt)))
-    return out
-scene = bpy.context.scene
-scene.render.resolution_x, scene.render.resolution_y = 960, 540
-scene.view_settings.view_transform = 'Standard'
-```
+Not used. The whole look is flat pixels drawn in code; there is no 3D object to model.
 
 ### Which route when
 
-Route A, nearly always: the whole look is flat pixels, pictures are cached stills, and the palette snap gives the
-real no-anti-aliasing edge. Route B only for a user who wants to hand-draw extra figures with a tablet in Grease
-Pencil and export them as stills; even then, assemble the timeline and the voice with the tools.
+Route A, always: the whole look is flat pixels, pictures are cached stills, and the palette snap gives the
+real no-anti-aliasing edge.
 
 ### Shot cards
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script type="module">
 // Harness: loads the story (?story=/story.js) and the voice timing (/audio/lines.json), then exposes
@@ -13,7 +13,7 @@ const meta = await (await fetch('/audio/lines.json')).json();
 const lines = meta.lines, T = meta.duration;
 const st = K.stage(document.getElementById('c'), story.STAGE || {});
 const post = K.tiltShift(st.renderer);
-const plan = story.build(K, st.scene, lines, T);
+const plan = await story.build(K, st.scene, lines, T);  // build may be async (await K.glb(...) for Sculta models)
 const starts = plan.shots.map((s, i) => i === 0 ? 0 : Math.max(0, lines[s.line].start - 0.08));
 window.renderAt = (t, quality = 0.92) => {
   let i = 0; while (i + 1 < starts.length && t >= starts[i + 1]) i++;

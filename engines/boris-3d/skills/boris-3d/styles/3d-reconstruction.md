@@ -2,7 +2,7 @@
 
 Real events re-staged as matte clay 3D: real street maps from OpenStreetMap, real relief from free elevation tiles, public-domain photos and footage in white print frames, free CC0 / CC-BY 3D models for vehicles and objects, and faceless jointed mannequins for every person. Two looks share one build method. The **bright clay look** is a clean, high-key tabletop reconstruction in a seamless light grey room ("what really happened" explainers, 3 to 12 min, or 40 to 90 s shorts). The **investigation look** is a dark, cinematic investigative documentary that works for any topic (sport, business, history, science, a crime), 1 to 15 min. Both run at 16:9 (1920x1080) or 9:16 (1080x1920).
 
-**Best route:** either. three.js wins on maps, overlays, word-timed cuts and long films; Blender MCP wins on rigged mannequins, hand contacts and soft clay light. See "Which route when".
+**Best route:** three.js (the `recon` engine): maps, overlays, word-timed cuts, long films, mannequins and soft clay light. Exact object shapes come from Sculta models. See "Which route when".
 
 ### Fingerprint
 
@@ -243,51 +243,29 @@ export function buildings(osm, heightAt, hScale = 2) {
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender suits this style well: real IK, Child Of constraints for held props, and Cycles soft shadows and AO make mannequin scenes and the bright clay light cleaner than in a browser. Fetch map data outside Blender (curl, as in "Getting a real place"), build it inside. One job per call, name every object, save the .blend once the room exists.
-
-1. **Scene:** 1920x1080 or 1080x1920, 30 fps. Bright: Cycles, 64 to 128 samples, denoise, max bounces 6. Investigation and drafts: EEVEE with AO distance 0.5 m and soft shadows. Colour management: "Khronos PBR Neutral" view if present (check the name in your version), else AgX (look None for bright, Medium High Contrast for dark); never Filmic High Contrast on bright (it greys the whites).
-2. **World:** bright #dadad6 at strength 0.6; dark #07080a at 0.15. Room: a 40 m plane with a curved backdrop (back edge bevelled 4 m), Principled base = room colour, roughness 1 (dark floor #24272b, roughness 0.5). Interiors are cutaways with no room floor under them.
-3. **Lights:** bright = Sun #fffcf6 strength 3.5, angle 8 deg, from (6, 8, 14) (Z-up) + a 4x4 m Area 6 m up at 150 W as sky fill. Dark = Spot key #e6edf5 600 to 1000 W, size 45 deg, blend 0.6, 30 to 45 deg off axis and 15 to 35 deg up; Area fill at 25 to 35 % of key; Area rim #a9c0e0 behind at 80 %; Point practicals #ffe2bd 20 to 60 W beside an emissive bulb (strength 8); a 2 m Area wall wash behind the subject.
-4. **Camera:** sensor fit Vertical, sensor 20.25 mm, lens = 20.25 / (2 x tan(fov/2)) (FOV 32 deg = about 35 mm). Bright: no DOF. Dark: DOF on an empty at the subject's head, f/2.8 to 4. Bezier "Ease In and Out" on every key; check the Graph Editor for speed spikes.
-5. **Materials:** Principled, Fingerprint colours, roughness 0.88, specular IOR level 0.3. Glossy mannequin: roughness 0.3, coat weight 1, coat roughness 0.12 (coat inputs were renamed in 4.0: check the name in your version). Glow: Emission 4 to 6 + Solidify (-0.015, flipped normals, back-face culling) as the outline.
-6. **Mannequins:** import the CC0 rigged mannequin GLB or build from primitives (Cast) parented to an armature; apply the CC0 library clips. Hands: IK on the forearm, chain 2, target an empty at the grip, pole behind the elbow; the prop gets Child Of to the hand bone, influence keyed 0 to 1 over 2 frames at contact. Measure wrist-to-grip under 2 cm with a script.
-7. **Map:** terrain from the baked 512 grid (below); buildings: read the Overpass JSON, create each footprint face in bmesh 3 m below ground, extrude it up height x 2 + 3 m (same height rule as Route A). 1 unit = 1 m for close maps, or 1 unit = 1 km with clip 0.02 to 200 for wide ones.
-8. **Compositor:** bright = only an Ellipse Mask vignette (multiply 0.93 at corners). Dark = Hue Saturation Value saturation 0.45, RGB Curves for contrast 1.18 and a 0.9 cap, Color Balance cool shadows, Glare Bloom threshold 0.86 mix -0.85, Lens Distortion dispersion 0.01, vignette to 0.62 at the corners, 3 % noise grain.
-9. **Output:** PNG sequence, burn tags and captions with the overlay page (K4), then `node TOOLS/mix.mjs my-recon --voice audio/voice.wav --music audio/music.mp3 --cues cues.json --mux out/blender.mp4` writes `out/final.mp4`.
-
-Snippet B1, room and light (bright):
-
-```python
-import bpy, math
-sc = bpy.context.scene
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 96; sc.cycles.use_denoising = True
-sc.render.resolution_x, sc.render.resolution_y, sc.render.fps = 1920, 1080, 30
-w = sc.world; w.use_nodes = True
-bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.70, 0.70, 0.68, 1); bg.inputs[1].default_value = 0.6
-bpy.ops.object.light_add(type='SUN', location=(6, 8, 14))
-sun = bpy.context.object; sun.name = 'key_sun'
-sun.data.energy = 3.5; sun.data.angle = math.radians(8); sun.data.color = (1.0, 0.988, 0.965)
-d = -sun.location.normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-bpy.ops.object.light_add(type='AREA', location=(0, 0, 6)); f = bpy.context.object
-f.name = 'fill_top'; f.data.size = 4; f.data.energy = 150
-bpy.ops.wm.save_mainfile()   # after a first Save As by the user, or save_as_mainfile(filepath=...)
-```
-(Z-up: the three.js key [6, 14, 8] is (6, 8, 14) here; #dadad6 in linear is about 0.70, 0.70, 0.68.)
-
-Terrain in Blender: add a grid with 511 x 511 subdivisions sized 2 x half-side, then set each vertex z = height[row, col] x 0.001 x 1.6 (rows run north to south, so row = (half - y) / (2 x half) x 511), shade smooth, and give it the baked map texture on its default UVs.
+This style needs real object shapes more than any other: machinery, vehicles, vessels, aircraft parts, buildings,
+bridges, tools. When no free model fits (or the downloaded one is wrong), model it in Sculta. Never people: they are
+the engine's mannequins (`figure(role)`).
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2). Model to the real dimensions in metres.
+2. In the first scene file: `await setup({ models: { crane: 'assets/models/crane.glb' } })` (from `../lib/library.js`).
+3. `model('crane', { size | height | length })` gives a clone standing on y = 0, restyled to the clay look (`look:
+   'tone'`, the default, keeps the parts' brightness so they stay readable; `'orig'` keeps the Sculta colours). Place it
+   with `place(S, model(...), { on: table })` or put it on the map like any prop.
+4. Name the parts that move (`boom`, `hatch`) and animate them in `update` with `getObjectByName`.
+5. A model made here needs no credit line; still list it in the report.
 
 ### Which route when
 
-three.js is better for word-locked cuts and long films (16 shots per minute for 10 minutes), every overlay (tags, timecards, lower thirds, boards, grids, highlighted documents), draped map shots, both looks from one codebase, and one-frame previews. Blender MCP is better for mannequin scenes with real hand contacts (IK + Child Of), seated and walking people, soft Cycles clay light and AO, and hero model shots. The honest split for a serious film: build maps, cards and the whole timeline in three.js; render the 3 to 6 hardest people scenes in Blender as clips and drop them in as footage. Pick Blender alone only for short films (under 60 s) that are mostly people.
+three.js is the route for every part of this style: word-locked cuts and long films (16 shots per minute for 10 minutes), every overlay (tags, timecards, lower thirds, boards, grids, highlighted documents), draped map shots, both looks from one codebase, and one-frame previews. Mannequin scenes use the engine's figures and hand contacts; soft clay light and AO come from `S.studio` (key, area, soft, lamps). Use a Sculta model for any object whose exact shape matters to the story and that no free model covers.
 
 ### Shot cards
 
 #### P17 Bright clay full reconstruction
 - Makes: a complete narrated 3D reconstruction of a real event in the bright clay tabletop look
-- Route: either (better: three.js for the timeline and maps; people scenes may come from Blender)
-- Settings: 1920x1080, 30 fps, 75 s, 2x supersampled, bright clay look, Cycles-soft AO, grain 0.014, vignette 0.07
+- Route: three.js (Sculta models for objects no free model covers)
+- Settings: 1920x1080, 30 fps, 75 s, 2x supersampled, bright clay look, soft AO, grain 0.014, vignette 0.07
 
 ~~~text
 Make a 75-second narrated 3D reconstruction of [EVENT: the night a loaded river ferry ran aground in thick fog] at [PLACE: a real river port, give its latitude and longitude].
@@ -316,7 +294,7 @@ Checks: show me frames at 2.0 s and at the first mannequin shot before rendering
 
 #### P19 Mountain pass terrain flyover
 - Makes: an 8 s establishing shot over real relief with a route that draws on
-- Route: three.js (Blender also fine)
+- Route: three.js
 - Settings: 1920x1080, 30 fps, 8 s, 2x supersampled, bright clay map, vScale 1.6
 
 ~~~text
@@ -331,7 +309,7 @@ Checks: show me frames at 0.5, 4.0 and 7.5 s; confirm no modern roads appear and
 
 #### P20 Seated caller desk diorama
 - Makes: a 6 s mannequin scene of a person taking a phone call at a desk, hands on real contacts
-- Route: either (better: Blender MCP for the hand contacts)
+- Route: three.js (the engine's figures and hand contacts)
 - Settings: 1920x1080, 30 fps, 6 s, investigation look, glossy finish, DOF behind subject
 
 ~~~text

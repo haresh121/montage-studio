@@ -164,7 +164,7 @@ export function findPack() {
   for (const r of roots) { const hit = walk(r, 5); if (hit) return path.resolve(hit); }
   return null;
 }
-export const ENGINE_ALIAS = { 'pixel-art': 'pixel', collage: 'newspaper-collage', blender: 'toon-blender', paper: 'paper-editorial' };
+export const ENGINE_ALIAS = { 'pixel-art': 'pixel', collage: 'newspaper-collage', paper: 'paper-editorial' };
 // the runtime folder of the engine a project names in project.json ("engine"), or null
 export function engineRuntime(dir) {
   try {
@@ -254,7 +254,7 @@ const BROWSER_FLAGS = () => {
 async function tryLaunch(puppeteer) {
   let lastErr;
   for (const mode of process.env.BORIS_CHROME ? [true] : ['shell', true]) {
-    const launch = { headless: mode, args: BROWSER_FLAGS() };
+    const launch = { headless: mode, args: BROWSER_FLAGS(), protocolTimeout: 0 };   // exports run in one long page call: no 180 s cap
     if (process.env.BORIS_CHROME) launch.executablePath = process.env.BORIS_CHROME;
     try { return { browser: await puppeteer.launch(launch) }; } catch (e) { lastErr = e; }
   }

@@ -58,7 +58,7 @@ def detect():
         import onnxruntime as ort
         ort_providers = ort.get_available_providers()
     d = dict(os=sysname, arch=arch, apple_silicon=apple, nvidia=nv, ram_gb=_ram_gb(), cores=os.cpu_count(),
-             ort_providers=ort_providers, mlx_audio=_has("mlx_audio"), blender=shutil.which("blender") or _blender_mac(),
+             ort_providers=ort_providers, mlx_audio=_has("mlx_audio"), sculta=_sculta(),
              node=shutil.which("node"), ffmpeg=shutil.which("ffmpeg"), manim=_has("manim"), playwright=_has("playwright"))
     # voice: Maya 2 everywhere it can run; Kokoro only as a last resort
     if apple and d["mlx_audio"]:
@@ -78,9 +78,19 @@ def detect():
     return d
 
 
-def _blender_mac():
-    p = "/Applications/Blender.app/Contents/MacOS/Blender"
-    return p if os.path.exists(p) else None
+def _sculta():
+    """Sculta CLI (3D modelling -> GLB for three.js scenes): $SCULTA, PATH, ~/.montage-studio/bin, ~/src/sculta build."""
+    if os.environ.get("SCULTA"):
+        return os.environ["SCULTA"]
+    p = shutil.which("sculta")
+    if p:
+        return p
+    exe = ".exe" if os.name == "nt" else ""
+    for c in (HOME / "bin" / f"sculta{exe}", HOME / "sculta" / "target" / "release" / f"sculta{exe}",
+              Path.home() / "src" / "sculta" / "target" / "release" / f"sculta{exe}"):
+        if c.exists():
+            return str(c)
+    return None
 
 
 def get(refresh=False):

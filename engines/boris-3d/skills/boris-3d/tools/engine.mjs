@@ -26,7 +26,7 @@ function needPack() {
   const p = findPack();
   if (!p) fail('the engines pack was not found.\n  1. Download boris-3d-engines.zip and unzip it (anywhere, for example your home folder).\n' +
     '  2. Run:  node engine.mjs setup <the unzipped boris-3d-engines folder>\n  3. Run your command again.\n' +
-    'Without the pack the skill still works: it builds the style from its guide with plain three.js or Blender.');
+    'Without the pack the skill still works: it builds the style from its guide with a plain three.js page.');
   return p;
 }
 const ALIAS = ENGINE_ALIAS;
@@ -125,6 +125,7 @@ function report(h) {
   const bad = h.logs.filter((l) => /error|fail|throw/i.test(l) && !/Failed to load resource/.test(l));
   if (args.verbose && h.state.missing.length) console.log('files asked for but not found: ' + [...new Set(h.state.missing)].join(', '));
   if (bad.length) console.log('engine messages:\n  ' + [...new Set(bad)].slice(0, 12).join('\n  '));
+  else if (args.verbose && h.logs.length) console.log('engine log:\n  ' + h.logs.slice(-20).join('\n  '));
 }
 
 // ---------- commands ----------
@@ -148,7 +149,8 @@ if (cmd === 'setup') {
     const d = path.join(pack, 'engines', e);
     if (!fs.statSync(d).isDirectory()) continue;
     const own = fs.existsSync(path.join(pack, 'samples', e, 'index.html'));
-    const runs = !fs.existsSync(path.join(d, 'engine.js')) ? 'runs in Blender (blender-engine.mjs)' : own ? 'page engine with its own runner page' : 'page engine (host page)';
+    if (!fs.existsSync(path.join(d, 'engine.js'))) continue;            // not a page engine
+    const runs = own ? 'page engine with its own runner page' : 'page engine (host page)';
     console.log(`${e.padEnd(20)} ${runs}${fs.existsSync(path.join(pack, 'samples', e)) ? ', sample project included' : ''}`);
   }
 } else if (cmd === 'new') {
@@ -173,7 +175,7 @@ if (cmd === 'setup') {
   }
   console.log(`project ready: ${dir}  (engine: ${id})`);
   console.log(`the engine skill folders (read the matching SKILL.md first): ${path.join(pack, 'engine-skills')}`);
-  console.log(id === 'toon-blender' ? 'next: node blender-engine.mjs frame <folder> --t 1.0' : 'next: node engine.mjs frame <folder> --t 1.0');
+  console.log('next: node engine.mjs frame <folder> --t 1.0');
 } else if (cmd === 'timeline') {
   const dir = path.resolve(args._[0] || '.');
   const capF = path.join(dir, 'captions.json'), wordF = path.join(dir, 'words.json');

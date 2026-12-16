@@ -1,7 +1,7 @@
 # Director's guide (for Claude)
 
 Claude is the director: this repo gives tools, the stages below are the craft. No AI-generated video or images:
-every frame is built with HyperFrames (HTML/GSAP), Blender, three.js, Python (cairo/OpenCV), Manim, or real footage and
+every frame is built with HyperFrames (HTML/GSAP), three.js (objects modelled with Sculta), Python (cairo/OpenCV), Manim, or real footage and
 archive pictures. AI is used only for audio (Maya 2 voice, Stable Audio 3 / MiniMax music) and analysis (Whisper, face
 detection, background removal).
 
@@ -48,7 +48,8 @@ detection, background removal).
 - **Safe areas** (Shorts): text inside x 0.08-0.92, y 0.15-0.62; captions at 0.70.
 - **Honesty**: facts from the fact sheet; label code-drawn/AI illustrations; credit everything; no real logos,
   brands or copyrighted characters in generated art.
-- Blender runs headless in its own process, never inside the user's open file.
+- 3D objects with real shapes are Sculta models (`models/<name>.sculta` -> `studio models PROJ` -> `assets/models/<name>.glb`),
+  strict watertight; look at each model's `.png` preview before it goes into a scene. Never pass `--no-strict`.
 
 ## Two signature Shorts formats
 
@@ -58,7 +59,7 @@ Then light paper: the narration builds at the top-left, one huge orange halftone
 (`title` class `condensed halftone`), flat sticker icons on every noun, `window` cards whose rows land on words,
 `race` bars for speed claims, `fly` arcs for transfers, a `cursor` for clicks, a closing question.
 
-**build-up-3d** (style `toy-room`, captions `bubbly`). One three.js (or Blender) script for the whole video, built with
+**build-up-3d** (style `toy-room`, captions `bubbly`). One three.js script for the whole video (parts that need exact shapes modelled with Sculta), built with
 `engines/threejs/kit3d.js` (room, toy materials, propellers, motors, air particles, orbit camera). Project `cues` map
 part names to spoken words; the script compares them with `T = ctx.t0 + t`, so parts pop in on their words and stay.
 Put every labelled part in `ctx.anchors`; `label`, `force`, `gauge`, `readout` and `mark` blocks with `anchor` follow
@@ -75,5 +76,5 @@ kn, ml, gu, pa, or, as. Captions shape every script in the browser (Noto Sans fo
 ## Engines (whole-video formats from the earlier skills)
 
 Vox editorial, infinite zoom, tabletop miniature, stickman figurine, animated figurine, case-file story, Boris 3D
-(15 styles): read `engines/<name>/FORMAT.md` (Boris: `engines/boris-3d/skills/boris-3d/FORMAT.md`). For their audio
+(14 styles): read `engines/<name>/FORMAT.md` (Boris: `engines/boris-3d/skills/boris-3d/FORMAT.md`). For their audio
 use `studio voice / music / mix` on the same project folder.

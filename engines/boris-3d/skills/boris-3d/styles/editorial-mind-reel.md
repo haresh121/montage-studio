@@ -128,36 +128,15 @@ function shadowDots(img, cell = 7, thr = 0.45) {      // img: ImageData of a sha
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender is a poor fit: the style is flat print typography timed to the voice, plus procedural 2D art; Blender adds render time and makes the word reveals, masks and blur seams awkward. Shortest workable recipe if the user insists:
-1. EEVEE, 1080x1920, 30 fps, colour management Standard, look None (monochrome greys must stay as set; AgX lifts them).
-2. Orthographic camera, ortho scale 19.2 (1 unit = 100 px at 1920 high), looking down -Z at planes on XY.
-3. World backgrounds and hero assets: generate them as PNGs in Python (numpy noise, the same recipes as in Cast) and put them on emission planes (strength 1).
-4. Words: Text objects (Archivo Black, Libertine italic), emission #1b1b1b; mask reveal = keyframe the text's Y from 1.15 x size below its line up to the line, with a mask plane in the background colour (z just above the text) covering everything below the line, so the word rises out from behind it. Or pre-render each word as a PNG and animate it the same way.
-5. Easing: set keyframe interpolation to Expo with easing Ease Out for reveals, Cubic Ease In for exits; 0.4 s = 12 frames, 0.22 s = 7 frames.
-6. Seams: scale the world collection's parent empty (1 to 2.6 in 9 frames, Cubic Ease In) and use compositor Blur keyed with a Value node driven by a keyframed custom property.
-7. Compositor: Mix Multiply 0.3 with a 7 px dot pattern image; Ellipse Mask (width 0.78, height 0.62) blurred into a vignette; Mix Overlay 0.12 with grain images swapped every 2.5 frames (12 fps).
-8. Render a PNG sequence, then the shipped mix tool with `--mux`; the HUD can be part of the planes.
-
-```python
-import bpy
-s = bpy.context.scene
-s.render.resolution_x, s.render.resolution_y, s.render.fps = 1080, 1920, 30
-s.view_settings.view_transform, s.view_settings.look = 'Standard', 'None'
-cam = bpy.data.objects.new('CAM_ortho', bpy.data.cameras.new('CAM_ortho'))
-cam.data.type, cam.data.ortho_scale = 'ORTHO', 19.2
-cam.location = (0, 0, 10); s.collection.objects.link(cam); s.camera = cam
-txt = bpy.data.curves.new('HERO_mind', 'FONT'); txt.body = 'MEMORY'; txt.size = 2.4; txt.align_x = 'CENTER'
-ob = bpy.data.objects.new('HERO_mind', txt); ob.location = (0, 4.9, 0.01); s.collection.objects.link(ob)
-f0 = round(2.10 * 30)                                    # word start from words.json
-ob.keyframe_insert('location', frame=f0 + 12)            # landed 0.4 s later
-ob.location.y = 4.9 - 2.4 * 1.15; ob.keyframe_insert('location', frame=f0)   # hidden under the mask plane
-```
+Rarely needed. If a hero asset must be a real 3D object (a turning sculpture, a gear, a lit chess piece),
+write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2), then draw it in a small three.js canvas inside the page with `GLTFLoader` from
+`three/addons/loaders/GLTFLoader.js`, in black and white like the rest.
 
 ### Which route when
 
-The HTML/canvas page is clearly better: every reveal is one line of timeline code tied to `words.json`, blur and blend modes are free in CSS, and a test frame renders in a second. Use Blender only if a hero asset must be a real 3D object (a turning sculpture, a lit chess piece); even then, render that asset in Blender as a PNG sequence and composite it into the HTML page.
+The HTML/canvas page is clearly better: every reveal is one line of timeline code tied to `words.json`, blur and blend modes are free in CSS, and a test frame renders in a second. Use a Sculta model only if a hero asset must be a real 3D object; draw it in a three.js canvas inside the same page.
 
 ### Shot cards
 

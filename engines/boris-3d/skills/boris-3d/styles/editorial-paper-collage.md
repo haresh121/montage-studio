@@ -188,38 +188,18 @@ function slideFx(side, p, D, zoom, dir = [1, 0]) {           // D = 0.42 s total
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Blender suits this style better than most print styles: real paper on a real desk under a lamp, true depth of field and contact shadows. The cost is the type: every animated word has to be a text object or a pre-rendered PNG.
-1. Scene: EEVEE (fast soft shadows; switch to Cycles 64 to 128 samples with denoise for a hero still), 1080x1920, 30 fps. Colour management Standard (paper hexes stay true; AgX lowers contrast of the ink), exposure 0.
-2. Camera: 48 mm lens, sensor fit Vertical, sensor height 24 mm (vertical FOV 28.1 deg, same as Route A), 32.1 m above the board looking straight down; depth of field on, f-stop 2.8 to 4 for a foreground rack, focus object = the hero card.
-3. Board: plane 60 x 60 m, Principled BSDF roughness 0.9, base colour from a tiled paper or grid image, Bump node strength 0.15 from a noise texture (scale 400). World colour #e6dcc6 at strength 0.3.
-4. Lights: Sun for the key, strength 3 to 4, colour #fff0da, rotated so it comes from upper left (about 50 deg elevation), angle 3 to 5 deg for soft shadow edges; fill = world. Archive look: Spot 600 to 1000 W, #ffd29a, spot size 35 deg, blend 0.9.
-5. Cards: planes 0.002 m thick (Solidify) at z 0.05 to 0.3, image textures from canvas-like PNGs you generate in Python with PIL; stickers with alpha (material render method dithered; check the property name in your version).
-6. Props: pushpin from UV sphere + cylinders, glossy red roughness 0.35; tape = plane with 0.88 alpha.
-7. Text: Text objects (Playfair, League Gothic), extrude 0, a material in ink; "fill" = animate a Mix shader factor; "type" = keyframe the body text per frame with a frame-change handler or pre-render.
-8. Camera: keyframe per shot; drift = a 4.5% move of the camera z over the shot; transitions = a fast camera move with motion blur (shutter 0.9) cut on the peak frame.
-9. Compositor: Glare off; Mix Overlay 0.06 with a paper image; Mix Multiply 0.08 with a 45 deg dot pattern; Ellipse Mask + Blur for vignette 0.3; noise image with per-frame offset for grain 0.045.
-10. Render PNGs or mp4, then the shipped mix tool with `--mux`.
-
-```python
-import bpy, math
-s = bpy.context.scene
-s.render.resolution_x, s.render.resolution_y, s.render.fps = 1080, 1920, 30
-s.view_settings.view_transform = 'Standard'
-bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); bpy.context.object.name = 'BOARD'
-sun = bpy.data.objects.new('KEY_sun', bpy.data.lights.new('KEY_sun', 'SUN'))
-sun.data.energy, sun.data.color, sun.data.angle = 3.5, (1.0, 0.94, 0.85), math.radians(4)
-sun.rotation_euler = (math.radians(40), math.radians(-25), math.radians(-30)); s.collection.objects.link(sun)
-cam = bpy.data.objects.new('CAM_desk', bpy.data.cameras.new('CAM_desk'))
-cam.data.lens, cam.data.sensor_fit, cam.data.sensor_height = 48, 'VERTICAL', 24
-cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 3.2
-cam.location = (0, 0, 32.1); s.collection.objects.link(cam); s.camera = cam
-```
+Use it for one real object on the desk that a photo cannot give: an instrument, a scale model ship, a mechanism.
+The `paper-editorial` engine has no GLB loader, so a Sculta model goes into a Route A page (K1), never into the engine.
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2).
+2. Load it in the Route A page with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js` (toolkit K2) and stand it on the
+   board under the same lamp as the paper, so it casts the same contact shadow.
+3. Matte materials (roughness 0.7 or more, metallic 0.3 or lower): a shiny object breaks the paper look.
 
 ### Which route when
 
-three.js wins for shorts with 10 to 20 word-timed shots: scenes rebuild per shot in code, text animations are canvas redraws, and a test frame takes seconds. Blender wins for a slow 16:9 piece with few shots where real lamp light, paper relief and true depth of field are the point; plan the typography as pre-rendered PNGs.
+three.js is the route: scenes rebuild per shot in code, text animations are canvas redraws, and a test frame takes seconds. Lamp light, paper relief and depth of field come from the engine's own light and focus settings. Use a Sculta model only for a real object on the desk, in a Route A page.
 
 ### Shot cards
 
@@ -270,7 +250,7 @@ Checks: show me the middle of the rack focus and the last frame before rendering
 
 #### P44 Archive spotlight document
 - Makes: a 5 s history shot, an old document under a spotlight on a wood desk with a wax-red highlight
-- Route: either (better: Blender MCP for the lamp light, three.js for speed)
+- Route: three.js (the engine's lamp light and rack focus)
 - Settings: 1080x1920, 30 fps, 5 s, theme archive, spot light, duotone photo, push-in 2.5 s
 
 ~~~text
@@ -299,7 +279,7 @@ Checks: show me the first and last frame before rendering; the photo and ledger 
 | Invented photos of real people or products | Public-domain photo with credits, an anonymous engraving bust with a name label, or a framed empty space |
 | Accent colour used everywhere lost its punch | Accent once per shot; the rest is ink and paper |
 | Pure black shadows looked digital | Lift blacks 0.06 and pull whites down 2% in the grade |
-| Paper colours shifted under tone mapping | No tone mapping; Standard view in Blender |
+| Paper colours shifted under tone mapping | No tone mapping |
 | Text vanished before it could be read | Hold every settled text at least 1.5 s; never cut faster than a shot can be read |
 | Red verdict stamps and slammed plaques looked like slop | Show the fact with a highlight or the action itself |
 | On-screen facts drifted from the narration | Copy numbers, dates and names from the script, then compare word for word |

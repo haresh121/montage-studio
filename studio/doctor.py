@@ -11,7 +11,7 @@ def run(bench=False):
     print(f"music       {d['music']}   (Stable Audio 3 small; MiniMax Music 3 {'available' if d['minimax_ok'] else 'not on this machine'})")
     print(f"transcribe  {d['stt']}")
     print(f"renderers   ffmpeg {'yes' if d['ffmpeg'] else 'MISSING'} | node {'yes' if d['node'] else 'MISSING'} | "
-          f"blender {'yes' if d['blender'] else 'no (three.js fallback)'} | manim {'yes' if d['manim'] else 'no'} | playwright {'yes' if d['playwright'] else 'no'}")
+          f"sculta {'yes' if d.get('sculta') else 'no (3D models: run setup.sh)'} | manim {'yes' if d['manim'] else 'no'} | playwright {'yes' if d['playwright'] else 'no'}")
     for k, v in d.get("bench", {}).items():
         print(f"measured    {k}: {v}")
     if not bench:

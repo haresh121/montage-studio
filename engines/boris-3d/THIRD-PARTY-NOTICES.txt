@@ -213,8 +213,6 @@ downloaded by you from their publishers under their own licences and are not par
 The following images were made with AI image tools or drawn by code for this kit. They contain no third-party
 material that we know of. Origin: the original authors of this kit.
   - engines/toon/lib/faces/ (expression sprites; image-model generated)
-  - engines/toon-blender/assets/faces/, engines/toon-blender/assets/tex/, engines/toon-blender/assets/dress/
-    (face atlases, wall/floor textures and posters; image-model generated)
   - engines/lowpoly/library/faces/sheet1.png (image-model generated) and
     engines/lowpoly/library/characters/roster/*.png (renders of the library characters)
   - engines/stickman/sprites/ (stick-figure sprites, image-model generated)
@@ -222,7 +220,6 @@ material that we know of. Origin: the original authors of this kit.
     engines/newspaper-collage/scenes-lab/assets/img/, samples/newspaper-collage/assets/img/
   - engines/roblox/faces/ (face decals: original drawings made in code for this kit; evil, monster and love are
     hand-drawn vector shapes, sources in src/)
-  - engines/toon-blender/assets/props/tex/ (drawn by the scripts beside them)
   - library/*/preview.jpg (renders made with the engines)
 
 

@@ -1,6 +1,7 @@
 // Tabletop Miniature kit (three.js r187): toy-scale props, studio light, tilt-shift post pass, camera helpers.
 // Units: 1 = 1 cm of tabletop. A tiny worker is ~2.2 tall. Everything is plastic/clay toy material.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const W = 1080, H = 1920;
 export const rand = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -41,10 +42,10 @@ export function stage(canvas, { bg = 0xf3e6d6, table = '#c08a5a', sun = [30, 60,
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.5, 2000);
   const key = new THREE.DirectionalLight(warm, 3.2); key.position.set(...sun); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 300 }); key.shadow.bias = -0.0004; key.shadow.radius = 4;
-  scene.add(key, new THREE.HemisphereLight(0xdfeaff, 0x7a5a3a, 1.1));
+  const hemi = new THREE.HemisphereLight(0xdfeaff, 0x7a5a3a, 1.1); scene.add(key, hemi);
   if (table !== null) { const tbl = mesh(new THREE.PlaneGeometry(2400, 1200), new THREE.MeshStandardMaterial({ map: woodTex(table), roughness: 0.6 }), { cast: false });
   tbl.material.map.repeat.set(24, 12); tbl.rotation.x = -Math.PI / 2; tbl.position.x = 400; scene.add(tbl); }  // table: null = no desk (figure stories)
-  return { renderer, scene, cam, key };
+  return { renderer, scene, cam, key, hemi };
 }
 
 // ---------------------------------------------------------------- tilt-shift post (two separable passes, blur by screen y)
@@ -182,3 +183,19 @@ export function screenBox(obj, cam) {
   return [Math.max(0, x0), Math.max(0, y0), Math.min(W, x1), Math.min(H, y1)];
 }
 export function focusY(target, cam) { const p = target.clone().project(cam); return (p.y + 1) / 2; } // uv.y of a world point
+
+// ---------------------------------------------------------------- Sculta models (models/<name>.sculta -> assets/models/<name>.glb)
+// const g = await K.glb('assets/models/clock.glb', { height: 3 })  -> a Group (path relative to the project folder),
+// scaled so it is `height` units tall, standing on y = 0 and centred in x/z; part names from the .sculta file are kept,
+// so g.getObjectByName('bell') finds a part. Each call returns a fresh clone. Keep metallic low in the .sculta mat():
+// there is no environment map here, so metal renders nearly black.
+const _glb = new Map();
+export async function glb(url, { height, shadows = true } = {}) {
+  if (!_glb.has(url)) _glb.set(url, new GLTFLoader().loadAsync('/' + url.replace(/^\/+/, '')));
+  const g = (await _glb.get(url)).scene.clone(true);
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = shadows; m.receiveShadow = shadows; } });
+  const b = new THREE.Box3().setFromObject(g), h = b.max.y - b.min.y;
+  if (height && h > 0) g.scale.setScalar(height / h);
+  const k = height && h > 0 ? height / h : 1, c = b.getCenter(new THREE.Vector3());
+  const root = new THREE.Group(); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); root.add(g); return root;
+}

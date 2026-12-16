@@ -2,7 +2,7 @@
 
 A narrated short film in the look of a first-generation 3D console: faceted low-poly people with 64x64 pixel-art faces that act, dressed procedural sets, per-vertex lighting from motivated lamps, wobbling vertices, warping textures, a 960x540 picture upscaled with hard pixels, 15-bit colour with ordered dither, and chunky 5x7 pixel-font captions. Good for storytelling explainers ("the hidden methods X uses on you"), remakes of talking-head shorts, and comedy beats. Typical length 40 to 90 s, 16:9 (the same recipe works at 1080x1920). "PS1-style" is a plain description of the look only: every character, face, prop, texture and font glyph here is original code-built geometry, with no platform logos, no console UI, and no catalogue or ripped assets.
 
-**Best route:** three.js (vertex snapping, affine texture warp and per-vertex lighting are a 40-line custom shader in three.js and are not available in Blender's render engines).
+**Best route:** three.js (vertex snapping, affine texture warp and per-vertex lighting are a 40-line custom shader in three.js).
 
 ### Fingerprint
 
@@ -162,45 +162,19 @@ function drawWord(ctx, str, x, y, S, col) {            // S = 8 px per font pixe
 }
 ```
 
-### Route B: Blender MCP
+### Route B: Sculta models
 
-Honest verdict first: Blender cannot do the two signature artefacts. Screen-space vertex snapping and affine texture warp do not exist in EEVEE or Cycles, and lighting is per-pixel, not per-vertex. You get a clean low-poly film with pixel faces and pixel colour depth, which reads as "retro low-poly" but steadier than the real thing. Use it when the user wants an editable .blend or already has rigged low-poly characters there.
-
-1. Engine EEVEE (`'BLENDER_EEVEE_NEXT'` in 4.2 to 4.x, `'BLENDER_EEVEE'` before and in 5.x; check the name in your version). Resolution 960x540, 100%, fps 30. `scene.render.filter_size = 0.0`. Shadows on, soft shadows off, no bloom, no AO, no screen-space reflections.
-2. Colour management: view transform "Standard", look None. AgX/Filmic would flatten the saturated lamp colours.
-3. Camera: lens 33 mm with `sensor_fit = 'VERTICAL'`, `sensor_height = 24` (40 deg vertical); close-ups 40 to 45 mm (32 to 35 deg), wides 28 mm (about 46 deg). Two keyframes per shot with Bezier ease; add a Noise modifier on rotation X and Z F-curves (strength 0.25 deg, scale 40 frames) for handheld.
-4. Lights (watts are my starting values, tune on a test frame): pendant lamps as Point lights 40 to 80 W, colour #ffc080, radius 0.05 m, custom distance (cutoff) 3 to 4 m; one Sun at strength 0.4, colour #9090a0 from above; World colour #303030 strength 1.0 as the ambient floor. Close-ups: Area light 30 W, size 0.5 m, plus world #3a3034.
-5. Geometry: build from primitives with low segment counts (UV sphere 8 x 6, cylinders 5 to 8 vertices), shade flat (`bpy.ops.object.shade_flat()` or polygon `use_smooth = False`). Characters: the same proportions as in Cast, parented to an armature (bones: hips, spine, neck, head, upper_arm, forearm, hand, thigh, shin per side); rigid parenting per part is enough.
-6. Jitter substitute: a Geometry Nodes modifier placed after the Armature modifier: Set Position with Position > Vector Math (Snap, increment 0.015 m). Moving and deforming parts now step in 1.5 cm jumps; static scenery stays still.
-7. Textures: canvas-style images made in Python (`bpy.data.images.new('carpet', 64, 64)` then write `image.pixels`), Image Texture interpolation "Closest", into Diffuse BSDF (Principled is fine with roughness 1, specular 0).
-8. Faces: a separate face mesh (the front quads of the head) with an Image Texture set to source "Image Sequence"; render each expression as one 64x64 frame of that sequence from Python; key `image_user.frame_offset` (check the property is animatable in your version; if not, swap materials per shot) to change expression on the word.
-9. Fog: World Volume Scatter off; use the Mist pass (start 15, depth 30) mixed toward the fog colour in the compositor.
-10. Colour depth: compositor Separate Color > Math Multiply 31 > Math Round > Math Divide 31 per channel > Combine Color. Dither via ffmpeg afterwards is easier: render PNGs, then `ffmpeg -framerate 30 -i f%04d.png -vf "scale=1920:1080:flags=neighbor" -c:v libx264 -crf 14 -pix_fmt yuv420p body.mp4`.
-11. Motion blur only on blur shots: `scene.render.use_motion_blur = True`, shutter 0.5 for those frame ranges (keyframe it).
-12. Captions: burn with the overlay page from K4 using the pixel-font settings above, then `node TOOLS/mix.mjs my-film --voice audio/voice.wav --cues cues.json --mux body.mp4`.
-
-Flat-shaded low-poly limb with a closest-filtered texture (illustrative):
-
-```python
-import bpy
-def limb(name, r1, r2, length, mat):
-    bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=r1, radius2=r2, depth=length)
-    ob = bpy.context.active_object; ob.name = name
-    for p in ob.data.polygons: p.use_smooth = False
-    ob.data.materials.append(mat); return ob
-def pixel_mat(name, img):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    nt = m.node_tree; tex = nt.nodes.new('ShaderNodeTexImage')
-    tex.image = img; tex.interpolation = 'Closest'
-    nt.links.new(tex.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
-    return m
-sleeve = pixel_mat('sleeve_tweed', bpy.data.images.new('tweed', 32, 32))
-limb('Hero_UpperArm_R', 0.085, 0.075, 0.32, sleeve)
-```
+Use it to model a hero asset or a dense set piece with an exact shape (a kiosk, a vending machine, a ship, a
+building front). This style has no shipped engine with a GLB loader (it comes as a standalone pack): the model goes
+into a Route A page (K1).
+1. Write `models/<name>.sculta`, build it with `python3 <repo>/engines/sculta/build.py <project>`, check `assets/models/<name>.png` (toolkit K2).
+2. Keep the console budget: `segs=5` to `8`, no bevels, `flat()` shading, a few hundred triangles per object.
+3. Load it in the Route A page with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js` (toolkit K2) and swap its
+   materials for the style's PS1 shader material, so it wobbles, warps and dithers like everything else.
 
 ### Which route when
 
-three.js is clearly better: the wobble, affine warp, Gouraud lighting and 15-bit dither are the look, and they cost one custom shader; frames are pure functions of t and render in parallel. Choose Blender only for an editable .blend, existing rigged characters, or a deliberately steadier "clean retro" variant, and tell the user the vertex wobble will be an approximation.
+three.js is clearly better: the wobble, affine warp, Gouraud lighting and 15-bit dither are the look, and they cost one custom shader; frames are pure functions of t and render in parallel. Use a Sculta model for a hero asset with an exact shape, loaded into the same page and drawn with the same shader.
 
 ### Shot cards
 

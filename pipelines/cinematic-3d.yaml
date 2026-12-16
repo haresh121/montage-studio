@@ -1,4 +1,4 @@
-summary: '3D cinematic or product shots built in code: Blender (default) or three.js, with titles and captions on top'
+summary: '3D cinematic or product shots built in code: objects modelled with Sculta, animated and lit in three.js, with titles and captions on top'
 best_for:
 - products
 - objects
@@ -10,8 +10,7 @@ styles:
 - bold-pop
 - minimal-white
 renderers:
-- blender
-- threejs
+- threejs (objects: Sculta models/*.sculta -> assets/models/*.glb)
 - html
 blocks:
 - title
@@ -19,8 +18,8 @@ blocks:
 - number
 - kinetic
 craft:
-- 'Scene scripts: Blender build(ctx)->update(t) using engines/blender/minikit.py; give a three.js ''fallback'' script too.'
-- Blender always runs headless as its own process, never inside an open Blender file.
+- 'Model every real object in models/<name>.sculta (Sculta-Pipe, Z-up metres; .agents/skills/sculta/SKILL.md), check its assets/models/<name>.png preview, then load it in the three.js scene with await K.glb(THREE, "assets/models/<name>.glb").'
+- 'Light it like a set: key + rim + soft fill, an environment map (RoomEnvironment) for metal and glass, shadows on; Sculta materials carry over through the GLB.'
 - Slow camera moves (orbit, dolly) + one hero reveal per scene.
 stages:
 - research

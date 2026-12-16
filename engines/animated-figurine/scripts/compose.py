@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Final step for both routes (Blender default, three.js fallback): captions on top of the rendered frames + audio.
+"""Final step after render.mjs (three.js): captions on top of the rendered frames + audio.
 
   compose.py PROJECT_DIR OUT.mp4 [--style sticker] [--accent 255,92,56] [--frames frames | --clean clean.mp4] [--fps 30]
   compose.py PROJECT_DIR sheet.jpg --sheet 12 [...]      contact sheet with captions, from whatever frames exist
